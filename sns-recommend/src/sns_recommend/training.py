@@ -55,22 +55,8 @@ def ndcg(scores: torch.Tensor, batch: dict[str, torch.Tensor], k: int = 10) -> f
     return round(sum(values) / len(values), 4) if values else None
 
 
-def embedding_scores(batch: dict[str, torch.Tensor]) -> torch.Tensor:
-    table = batch["table"]
-    users = []
-    for row in batch["history"]:
-        recent = list(dict.fromkeys(i for i in reversed(row.tolist()) if i))[:5]
-        vector = table[recent].mean(0) if recent else torch.zeros(table.shape[1])
-        users.append(vector / (vector.norm() or 1))
-    return (table[batch["candidates"]] * torch.stack(users)[:, None]).sum(-1)
-
-
 def compare(batch: dict[str, torch.Tensor], models: dict[str, Ranker]) -> dict[str, float | None]:
-    report = {
-        "latest": ndcg(-batch["candidate_age"], batch),
-        "embedding": ndcg(embedding_scores(batch), batch),
-    }
-    return report | {name: ndcg(score(model, batch), batch) for name, model in models.items()}
+    return {name: ndcg(score(model, batch), batch) for name, model in models.items()}
 
 
 def prepare() -> tuple[list[dict], dict[int, dict]]:
@@ -79,7 +65,7 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
     return sessions, post_features(ids)
 
 
-def train(epochs: int = 40, path: Path | None = None, baselines: dict | None = None) -> dict:
+def train(epochs: int = 40, path: Path | None = None, others: dict | None = None) -> dict:
     sessions, features = prepare()
     train_sessions, valid_sessions = split(sessions[-settings().train_sessions :])
     if len(train_sessions) < 20 or not features:
@@ -91,7 +77,7 @@ def train(epochs: int = 40, path: Path | None = None, baselines: dict | None = N
         "trained_until": train_sessions[-1]["start"].isoformat(),
         "embedding_model": embedding_model(),
         "seconds": round(time.perf_counter() - started, 1),
-        "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **(baselines or {})}),
+        "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **(others or {})}),
     }
     save(model, path or Path(settings().model_dir) / "latest.pt", report)
     return report

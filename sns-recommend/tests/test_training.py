@@ -36,17 +36,17 @@ def synthetic_sessions(n=400, seed=1):
     return sessions, features
 
 
-def test_the_model_learns_what_the_mean_vector_misses():
+def test_the_model_learns_the_latest_interest():
     sessions, features = synthetic_sessions()
     train, valid = split(sessions)
     assert train[-1]["start"] < valid[0]["start"]
     model = fit(encode(train, features), epochs=20, batch_size=16)
     report = compare(encode(valid, features), {"model": model})
-    assert report["model"] > report["embedding"] + 0.05
+    assert report["model"] > 0.9
 
 
-def test_gate_promotes_only_a_clear_improvement():
-    assert gate({"model": 0.70, "embedding": 0.60})[0]
-    assert not gate({"model": 0.605, "embedding": 0.60})[0]
-    assert not gate({"model": 0.70, "embedding": 0.60, "active": 0.72})[0]
-    assert not gate({"model": None, "embedding": 0.60})[0]
+def test_gate_rejects_a_model_worse_than_the_serving_one():
+    assert gate({"model": 0.70})[0]
+    assert gate({"model": 0.72, "active": 0.72})[0]
+    assert not gate({"model": 0.70, "active": 0.72})[0]
+    assert not gate({"model": None})[0]

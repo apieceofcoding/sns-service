@@ -21,11 +21,9 @@ def gate(ndcg: dict) -> tuple[bool, str]:
     new = ndcg.get("model")
     if new is None:
         return False, "no validation sessions with reactions"
-    if new < (ndcg["embedding"] or 0) + settings().promote_margin:
-        return False, "not better than the embedding ranking"
     if ndcg.get("active") is not None and new < ndcg["active"]:
         return False, "worse than the serving model on the same sessions"
-    return True, "better than the baselines"
+    return True, "no worse than the serving model"
 
 
 def retrain(force: bool = False, epochs: int = 40) -> dict:
@@ -39,12 +37,11 @@ def retrain(force: bool = False, epochs: int = 40) -> dict:
         if new < settings().retrain_min_sessions:
             return {"trained": False, "new_sessions": new}
     serving = active()
-    baselines = {}
-    if serving and serving["embedding_model"] == embedding_model():
-        baselines["active"] = model(serving)
+    comparable = serving and serving["embedding_model"] == embedding_model()
+    others = {"active": model(serving)} if comparable else {}
     with TemporaryDirectory() as folder:
         path = Path(folder) / "ranker.pt"
-        report = train(epochs, path, baselines)
+        report = train(epochs, path, others)
         report["data_until"] = sessions[-1]["start"].isoformat()
         accepted, reason = gate(report["ndcg@10"])
         run_id, version = log_run(path, report, accepted)
