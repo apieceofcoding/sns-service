@@ -55,22 +55,8 @@ def ndcg(scores: torch.Tensor, batch: dict[str, torch.Tensor], k: int = 10) -> f
     return round(sum(values) / len(values), 4) if values else None
 
 
-def embedding_scores(batch: dict[str, torch.Tensor]) -> torch.Tensor:
-    table = batch["table"]
-    users = []
-    for row in batch["history"]:
-        recent = list(dict.fromkeys(i for i in reversed(row.tolist()) if i))[:5]
-        vector = table[recent].mean(0) if recent else torch.zeros(table.shape[1])
-        users.append(vector / (vector.norm() or 1))
-    return (table[batch["candidates"]] * torch.stack(users)[:, None]).sum(-1)
-
-
 def compare(batch: dict[str, torch.Tensor], models: dict[str, Ranker]) -> dict[str, float | None]:
-    report = {
-        "latest": ndcg(-batch["candidate_age"], batch),
-        "embedding": ndcg(embedding_scores(batch), batch),
-    }
-    return report | {name: ndcg(score(model, batch), batch) for name, model in models.items()}
+    return {name: ndcg(score(model, batch), batch) for name, model in models.items()}
 
 
 def prepare() -> tuple[list[dict], dict[int, dict]]:
