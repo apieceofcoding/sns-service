@@ -15,7 +15,6 @@ const TONES = {
   like: "group-hover:bg-like/10 group-hover:text-like",
 }
 
-/** Icon with a hover circle and a count, colored like X: blue reply, green repost, pink like. */
 export function ActionButton({
   icon,
   count,
@@ -49,7 +48,6 @@ export function ActionButton({
   )
 }
 
-/** Reply, repost, like and views under a post. */
 export function PostActions({ post, repostedByMe = false }: { post: Post; repostedByMe?: boolean }) {
   const likePost = useLikePost()
   const unlikePost = useUnlikePost()

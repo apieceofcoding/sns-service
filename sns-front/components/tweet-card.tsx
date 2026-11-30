@@ -23,7 +23,6 @@ import { DeletePostDialog } from "./delete-post-dialog"
 
 interface TweetCardProps {
   post: Post
-  /** Draws a line from the avatar down to the next post, for a parent above its reply. */
   threadLine?: boolean
 }
 
@@ -37,7 +36,6 @@ export function TweetCard({ post, threadLine = false }: TweetCardProps) {
   const shown = post.repostedPost ?? post
   const repostedByMe = !!post.repostedPost && post.repostedBy?.userId === user?.id
 
-  // An impression is recorded once the reader is known and half of the post is on screen.
   useEffect(() => {
     const article = articleRef.current
     if (!article || !user) return

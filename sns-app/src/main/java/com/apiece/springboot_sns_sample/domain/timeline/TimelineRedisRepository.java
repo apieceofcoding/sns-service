@@ -49,7 +49,7 @@ public class TimelineRedisRepository implements TimelineRepository {
     @Override
     public List<TimelineEntry> getTimeline(Long userId, Double cursor, int limit) {
         String key = TIMELINE_KEY_PREFIX + userId;
-        double maxScore = (cursor == null) ? Double.MAX_VALUE : cursor - 0.001; // for exclusive: maxCursor < lastMaxCursor
+        double maxScore = (cursor == null) ? Double.MAX_VALUE : cursor - 0.001;
 
         String maxScoreLog = (cursor == null) ? "+inf" : String.valueOf(maxScore);
         log.info("ZREVRANGEBYSCORE {} {} -inf LIMIT 0 {}", key, maxScoreLog, limit);
