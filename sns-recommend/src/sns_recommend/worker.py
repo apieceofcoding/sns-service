@@ -5,7 +5,7 @@ import time
 
 from .config import settings
 from .db import connection
-from .feed import WANTED, current_created_at, redis_client
+from .feed import WANTED, created_at, redis_client
 from .generation import generate
 
 logger = logging.getLogger(__name__)
@@ -20,8 +20,8 @@ def due_users() -> list[int]:
         ).fetchall()
     due = {int(u) for u in redis_client().spop(WANTED, 1000) or []}
     for row in rows:
-        created_at = current_created_at(row["user_id"])
-        if created_at is None or time.time() - created_at >= settings().refresh_seconds:
+        built = created_at(row["user_id"])
+        if built is None or time.time() - built >= settings().refresh_seconds:
             due.add(row["user_id"])
     return sorted(due)
 

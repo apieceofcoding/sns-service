@@ -17,16 +17,11 @@ public class RecommendFeedService {
     private final RecommendFeedClient recommendFeedClient;
     private final PostRepository postRepository;
 
-    public Page get(long userId, int limit, String cursor) {
-        var feed = recommendFeedClient.get(userId, limit, cursor);
-        if (!feed.ready()) return new Page(List.of(), null, "pending");
-        var found = feed.postIds().isEmpty() ? List.<Post>of()
-                : postRepository.findAllByIdInAndDeletedAtIsNull(feed.postIds());
-        var byId = found.stream().collect(Collectors.toMap(Post::getId, Function.identity()));
-        var ordered = feed.postIds().stream().map(byId::get).filter(Objects::nonNull).toList();
-        return new Page(ordered, feed.nextCursor(), "recommend");
-    }
-
-    public record Page(List<Post> posts, String nextCursor, String mode) {
+    public List<Post> get(long userId) {
+        var feed = recommendFeedClient.get(userId);
+        if (!feed.ready()) return List.of();
+        var byId = postRepository.findAllByIdInAndDeletedAtIsNull(feed.postIds()).stream()
+                .collect(Collectors.toMap(Post::getId, Function.identity()));
+        return feed.postIds().stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 }
