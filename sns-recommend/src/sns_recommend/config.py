@@ -12,7 +12,6 @@ class Settings(BaseSettings):
     model_mode: Literal["fixture", "live"] = "live"
     model_api_key: SecretStr = SecretStr("ollama")
     model_base_url: str = "http://localhost:11434/v1"
-    model_timeout_seconds: float = 120
     embedding_model: str = "qwen3-embedding:0.6b"
     dimensions: int = 768
     sns_redis_url: str = "redis://localhost:6379/0"

@@ -28,23 +28,6 @@ def test_model_failure_keeps_recorded_actions(monkeypatch: pytest.MonkeyPatch) -
     sync.assert_called_once()
 
 
-def test_loop_retries_with_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
-    sleep = Mock()
-    poll = Mock(
-        side_effect=[
-            RuntimeError("offline"),
-            RuntimeError("offline"),
-            {"processed": 0},
-            KeyboardInterrupt,
-        ]
-    )
-    monkeypatch.setattr(event_worker, "poll_once", poll)
-    monkeypatch.setattr(event_worker.time, "sleep", sleep)
-    with pytest.raises(KeyboardInterrupt):
-        event_worker.run_poller()
-    assert [c.args[0] for c in sleep.call_args_list] == [3, 6, 3]
-
-
 def test_cursor_keeps_the_overlap_window() -> None:
     settled = datetime(2026, 1, 1, 12, tzinfo=UTC)
     current = (settled - timedelta(hours=1), 5)

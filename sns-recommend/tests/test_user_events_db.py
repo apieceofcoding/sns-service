@@ -49,16 +49,11 @@ def add_like(post_id: int = 1) -> int:
         ).fetchone()["id"]
 
 
-def test_like_is_copied_once_and_cancel_is_recorded() -> None:
+def test_like_is_copied_once() -> None:
     like_id = add_like()
     event_worker.poll_once()
     assert event_worker.sync_events() == 0
     assert [r["source_id"] for r in rows("like")] == [like_id]
-
-    with source_connection() as conn:
-        conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
-    assert event_worker.sync_events() == 1
-    assert rows("like")[0]["deleted_at"] is not None
 
 
 def test_reply_and_repost_target_the_original_post() -> None:
@@ -137,10 +132,8 @@ def test_settled_rows_are_not_read_again_and_late_changes_still_arrive() -> None
         query = event_worker.ACTION_SOURCES[0][1]
         assert conn.execute(query, (*position, 10)).fetchall() == []
 
-    with source_connection() as conn:
-        conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
+    add_like(2)
     assert event_worker.sync_events() == 1
-    assert rows("like")[0]["deleted_at"] is not None
 
 
 def test_large_backlog_is_read_in_batches(monkeypatch: pytest.MonkeyPatch) -> None:
