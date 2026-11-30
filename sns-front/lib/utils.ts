@@ -6,7 +6,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-/** Post time as X shows it: 방금, 5분, 3시간, then 11월 3일. */
 export function shortTime(value: string) {
   const date = new Date(value)
   const minutes = Math.floor((Date.now() - date.getTime()) / 60000)
@@ -17,7 +16,6 @@ export function shortTime(value: string) {
   return `${sameYear ? "" : `${date.getFullYear()}년 `}${date.getMonth() + 1}월 ${date.getDate()}일`
 }
 
-/** Counts as X shows them: 950, 1.2천, 3.4만. */
 export function shortCount(value: number) {
   if (!value) return ""
   if (value < 1000) return String(value)
@@ -25,7 +23,6 @@ export function shortCount(value: number) {
   return `${+(value / 10000).toFixed(1)}만`
 }
 
-/** Parents and replies come without counts; show them as posts with nothing counted yet. */
 export function asPost(p: Partial<Post> & Pick<Post, "id" | "userId" | "username" | "content" | "createdAt">): Post {
   return {
     repostCount: 0,

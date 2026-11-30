@@ -17,7 +17,7 @@ public class PostViewSyncScheduler {
     private final PostViewRepository postViewRepository;
     private final PostRepository postRepository;
 
-    @Scheduled(fixedRate = 60000) // every 1 minute
+    @Scheduled(fixedRate = 60000)
     @Transactional
     public void syncPostViewsToDatabase() {
         Set<Long> dirtyPostIds = postViewRepository.getDirtyPostIds();

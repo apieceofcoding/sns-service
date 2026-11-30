@@ -6,7 +6,6 @@ import { Loader2 } from "lucide-react"
 import { AppShell } from "@/components/app-shell"
 import { useAuth } from "@/hooks/api/use-auth"
 
-/** My profile is the user page for my ID. */
 export default function ProfilePage() {
   const router = useRouter()
   const { user, isLoading } = useAuth()
