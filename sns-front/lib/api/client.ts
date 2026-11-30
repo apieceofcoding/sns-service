@@ -8,7 +8,7 @@ export class ApiClient {
 
     const response = await fetch(url, {
       ...options,
-      credentials: 'include', // send the session cookie
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...options?.headers,

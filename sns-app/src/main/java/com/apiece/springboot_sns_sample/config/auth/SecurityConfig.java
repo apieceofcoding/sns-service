@@ -44,12 +44,12 @@ public class SecurityConfig implements BeanClassLoaderAware {
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(form -> form
-                        .loginProcessingUrl("/api/v1/login") // POST, Content-Type: application/x-www-form-urlencoded
+                        .loginProcessingUrl("/api/v1/login")
                         .successHandler(authSuccessHandler)
                         .failureHandler((request, response, ex) -> response.setStatus(HttpStatus.UNAUTHORIZED.value()))
                 )
                 .logout(logout -> logout
-                        .logoutUrl("/api/v1/logout") // POST
+                        .logoutUrl("/api/v1/logout")
                         .logoutSuccessHandler(((request, response, authentication) -> response.setStatus(HttpStatus.OK.value())))
                         .invalidateHttpSession(true)
                 )

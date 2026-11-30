@@ -276,7 +276,6 @@ export function VideoPlayer({
         await container.requestFullscreen()
       }
     } catch {
-      // The browser refused fullscreen; keep playing inline.
     }
   }
 

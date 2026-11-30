@@ -15,7 +15,7 @@ ACTION_SOURCES = (
     (
         "likes",
         """SELECT 'like' AS action,user_id,post_id,
-        created_at AT TIME ZONE 'UTC' AS occurred_at,deleted_at AT TIME ZONE 'UTC' AS deleted_at,
+        created_at AT TIME ZONE 'UTC' AS occurred_at,
         modified_at AT TIME ZONE 'UTC' AS changed_at,id AS source_id
         FROM likes WHERE (modified_at,id)>(%s::timestamp,%s::bigint)
         ORDER BY modified_at,id LIMIT %s""",
@@ -24,7 +24,7 @@ ACTION_SOURCES = (
         "posts",
         """SELECT CASE WHEN parent_id IS NOT NULL THEN 'reply' ELSE 'repost' END AS action,
         user_id,COALESCE(parent_id,repost_id) AS post_id,
-        created_at AT TIME ZONE 'UTC' AS occurred_at,deleted_at AT TIME ZONE 'UTC' AS deleted_at,
+        created_at AT TIME ZONE 'UTC' AS occurred_at,
         modified_at AT TIME ZONE 'UTC' AS changed_at,id AS source_id
         FROM posts WHERE (parent_id IS NOT NULL OR repost_id IS NOT NULL)
         AND (modified_at,id)>(%s::timestamp,%s::bigint)
@@ -33,7 +33,7 @@ ACTION_SOURCES = (
     (
         "post_actions",
         """SELECT action,user_id,post_id,
-        created_at AS occurred_at,NULL::timestamptz AS deleted_at,
+        created_at AS occurred_at,
         recorded_at AS changed_at,id AS source_id
         FROM post_actions WHERE (recorded_at,id)>(%s::timestamptz,%s::bigint)
         ORDER BY recorded_at,id LIMIT %s""",
@@ -52,11 +52,9 @@ def sync_source(name, query):
         with connection() as conn:
             cur = conn.cursor()
             cur.executemany(
-                """INSERT INTO user_events(source_id,action,user_id,post_id,occurred_at,deleted_at)
-                VALUES (%(source_id)s,%(action)s,%(user_id)s,%(post_id)s,
-                %(occurred_at)s,%(deleted_at)s)
-                ON CONFLICT(source_id,action) DO UPDATE SET deleted_at=EXCLUDED.deleted_at
-                WHERE user_events.deleted_at IS DISTINCT FROM EXCLUDED.deleted_at""",
+                """INSERT INTO user_events(source_id,action,user_id,post_id,occurred_at)
+                VALUES (%(source_id)s,%(action)s,%(user_id)s,%(post_id)s,%(occurred_at)s)
+                ON CONFLICT(source_id,action) DO NOTHING""",
                 rows,
             )
             changed = cur.rowcount if rows else 0
@@ -86,20 +84,13 @@ def drain() -> dict[str, int]:
 
 
 def run_poller() -> None:
-    delay = 3
     while True:
         try:
-            processed = poll_once()["processed"]
+            if poll_once()["processed"]:
+                continue
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Event worker retry in %ss: %s", delay, type(exc).__name__)
-            time.sleep(delay)
-            delay = min(delay * 2, 30)
-            continue
-        delay = 3
-        if processed:
-            logger.info("processed=%s", processed)
-        else:
-            time.sleep(3)
+            logger.warning("Event worker retry: %s", type(exc).__name__)
+        time.sleep(3)
 
 
 def main() -> None:

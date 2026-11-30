@@ -1,7 +1,6 @@
 import { MoreHorizontal, Search } from "lucide-react"
 import { UserAvatar } from "./user-avatar"
 
-// Sample content so the page looks like a live service. None of it comes from the API.
 const TRENDS = [
   { category: "대한민국에서 트렌드 중", topic: "#백엔드", posts: "1.2만" },
   { category: "IT 인기 주제", topic: "PostgreSQL 18", posts: "4,281" },

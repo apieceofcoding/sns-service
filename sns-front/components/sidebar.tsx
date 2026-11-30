@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/api/use-auth"
 import { UserAvatar } from "./user-avatar"
 
-// Only 홈 and 프로필 are part of the course; the rest open an empty page so the menu looks complete.
 const navItems = [
   { icon: Home, label: "홈", href: "/" },
   { icon: Search, label: "탐색하기", href: "/explore" },
