@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/api/use-auth"
 import { useFollow, useIsFollowing, useUnfollow } from "@/hooks/api/use-follows"
 import { cn } from "@/lib/utils"
 
-/** X-style follow pill. Hidden for my own account and when signed out. */
 export function FollowButton({ userId, className }: { userId: number; className?: string }) {
   const { user: me, isAuthenticated } = useAuth()
   const visible = isAuthenticated && me?.id !== userId
