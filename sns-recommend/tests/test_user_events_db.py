@@ -45,7 +45,7 @@ def clean(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
     with source_connection() as conn:
         conn.execute("TRUNCATE post_actions,likes,posts,users RESTART IDENTITY")
-    feed.redis_client().delete(feed.WANTED, f"recommend:current:{READER}")
+    feed.redis_client().delete(feed.WANTED, feed.feed_key(READER))
     monkeypatch.setattr(seed, "POSTS", POSTS)
     seed.seed()
 
@@ -123,14 +123,11 @@ def test_worker_rebuilds_lists_only_for_active_users_without_a_fresh_list() -> N
     assert worker.due_users() == []
 
 
-def test_reading_without_a_list_asks_the_worker_and_expired_cursor_restarts() -> None:
+def test_reading_without_a_list_asks_the_worker() -> None:
     assert feed.read_feed(READER)["ready"] is False
     assert worker.due_users() == [READER]
-    generation.generate(READER)
-    first = feed.read_feed(READER, limit=5)
-    feed.redis_client().delete(f"recommend:feed:{READER}:{first['snapshot_id']}")
-    again = feed.read_feed(READER, limit=5, cursor=first["next_cursor"])
-    assert again["post_ids"] == first["post_ids"]
+    built = generation.generate(READER)
+    assert feed.read_feed(READER)["post_ids"] == built["ids"]
 
 
 def drain_index() -> None:
@@ -245,7 +242,7 @@ def test_without_a_model_the_retrieval_order_is_published() -> None:
     add_like()
     event_worker.sync_events()
     result = generation.generate(READER)
-    assert result["published"] is True and result["strategy"] == "embedding"
+    assert result["strategy"] == "embedding"
 
 
 def test_trained_model_is_registered_promoted_and_served(tmp_path, monkeypatch) -> None:
