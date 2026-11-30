@@ -11,14 +11,6 @@ def user_exists(user_id):
         return row.fetchone() is not None
 
 
-def alive_ids(post_ids):
-    with source_connection() as conn:
-        rows = conn.execute(
-            "SELECT id FROM posts WHERE id=ANY(%s) AND deleted_at IS NULL", (post_ids,)
-        ).fetchall()
-    return {row["id"] for row in rows}
-
-
 def post_hashes():
     with source_connection() as conn:
         rows = conn.execute(

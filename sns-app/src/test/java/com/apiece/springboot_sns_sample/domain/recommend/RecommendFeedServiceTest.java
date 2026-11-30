@@ -18,23 +18,17 @@ class RecommendFeedServiceTest {
     private final RecommendFeedService recommendFeedService = new RecommendFeedService(recommendFeedClient, postRepository);
 
     @Test
-    void restoresRankAndKeepsCursorWhenPostsDisappear() {
-        when(recommendFeedClient.get(7, 3, null)).thenReturn(new RecommendFeedClient.Feed(true, List.of(3L, 1L, 2L), "next"));
+    void keepsRecommendedOrderAndSkipsDeletedPosts() {
+        when(recommendFeedClient.get(7)).thenReturn(new RecommendFeedClient.Feed(true, List.of(3L, 1L, 2L)));
         Post one = post(1), three = post(3);
         when(postRepository.findAllByIdInAndDeletedAtIsNull(List.of(3L, 1L, 2L))).thenReturn(List.of(one, three));
-        var result = recommendFeedService.get(7, 3, null);
-        assertThat(result.posts()).containsExactly(three, one);
-        assertThat(result.nextCursor()).isEqualTo("next");
-        assertThat(result.mode()).isEqualTo("recommend");
+        assertThat(recommendFeedService.get(7)).containsExactly(three, one);
     }
 
     @Test
-    void missingFeedReturnsPendingWithoutReadingPosts() {
-        when(recommendFeedClient.get(7, 20, null)).thenReturn(new RecommendFeedClient.Feed(false, List.of(), null));
-        var result = recommendFeedService.get(7, 20, null);
-        assertThat(result.mode()).isEqualTo("pending");
-        assertThat(result.posts()).isEmpty();
-        assertThat(result.nextCursor()).isNull();
+    void missingFeedIsEmpty() {
+        when(recommendFeedClient.get(7)).thenReturn(new RecommendFeedClient.Feed(false, List.of()));
+        assertThat(recommendFeedService.get(7)).isEmpty();
         verifyNoInteractions(postRepository);
     }
 

@@ -40,6 +40,7 @@ def test_each_group_gets_its_model(monkeypatch: pytest.MonkeyPatch) -> None:
         generation, "rank", lambda user, rows, version: {"ids": [version], "strategy": "model"}
     )
     monkeypatch.setattr(generation, "diversify", lambda rows, ids: ids)
-    monkeypatch.setattr(generation, "publish", lambda user, **feed: feed)
-    published = generation.generate(7)["published"]
+    published = {}
+    monkeypatch.setattr(generation, "publish", lambda user, **feed: published.update(feed))
+    generation.generate(7)
     assert (published["ids"], published["experiment"], published["arm"]) == ([2], "x", "treatment")

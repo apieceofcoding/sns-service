@@ -67,7 +67,8 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
                 generate(user_id)
             except (LookupError, RuntimeError):
                 continue
-            feed = read_feed(user_id, simulator.SHOWN)
+            feed = read_feed(user_id)
+            feed["post_ids"] = feed["post_ids"][: simulator.SHOWN]
             record_served(user_id, feed)
             moods[user_id] = simulator.drift(rnd, taste, moods[user_id])
             shown = [posts[i] for i in feed["post_ids"] if i in posts]

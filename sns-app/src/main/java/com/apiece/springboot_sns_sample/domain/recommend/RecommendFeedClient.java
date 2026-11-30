@@ -2,36 +2,31 @@ package com.apiece.springboot_sns_sample.domain.recommend;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 
 @Component
-@RequiredArgsConstructor
 public class RecommendFeedClient {
 
-    private final RestClient recommendFeedRestClient;
+    private final RestClient restClient;
 
-    public Feed get(long userId, int limit, String cursor) {
-        Feed feed = recommendFeedRestClient.get()
-                .uri(uri -> uri.path("/internal/feeds/{userId}")
-                        .queryParam("limit", limit)
-                        .queryParamIfPresent("cursor", Optional.ofNullable(cursor))
-                        .build(userId))
-                .retrieve()
-                .body(Feed.class);
-        if (feed == null || feed.postIds() == null) {
-            throw new RestClientException("Invalid recommend response");
-        }
-        return feed;
+    public RecommendFeedClient(RestClient.Builder builder, @Value("${recommend.feed-base-url}") String baseUrl) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofMillis(500));
+        factory.setReadTimeout(Duration.ofSeconds(2));
+        restClient = builder.baseUrl(baseUrl).requestFactory(factory).build();
+    }
+
+    public Feed get(long userId) {
+        return restClient.get().uri("/internal/feeds/{userId}", userId).retrieve().body(Feed.class);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Feed(boolean ready, @JsonProperty("post_ids") List<Long> postIds,
-                       @JsonProperty("next_cursor") String nextCursor) {
+    public record Feed(boolean ready, @JsonProperty("post_ids") List<Long> postIds) {
     }
 }
