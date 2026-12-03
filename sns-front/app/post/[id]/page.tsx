@@ -34,7 +34,6 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
     if (postId) incrementView.mutate(postId)
   }, [postId])
 
-  // With a parent shown above, start at this post rather than at the parent.
   useEffect(() => {
     if (post?.parentPost) mainRef.current?.scrollIntoView({ block: "start" })
   }, [post?.parentPost])

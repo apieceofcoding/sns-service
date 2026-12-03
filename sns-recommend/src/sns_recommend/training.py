@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import math
-import time
 from pathlib import Path
 
 import torch
@@ -18,16 +17,14 @@ def split(sessions: list[dict], valid_ratio: float = 0.25) -> tuple[list[dict], 
     return sessions[:cut], sessions[cut:]
 
 
-def fit(
-    batch: dict[str, torch.Tensor], epochs: int = 40, seed: int = 0, batch_size: int = 32
-) -> Ranker:
-    torch.manual_seed(seed)
+def fit(batch: dict[str, torch.Tensor], epochs: int = 40) -> Ranker:
+    torch.manual_seed(0)
     model = Ranker(dims=batch["table"].shape[1])
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
     shown = batch["candidates"] > 0
     for _ in range(epochs):
         model.train()
-        for rows in torch.randperm(len(shown)).split(batch_size):
+        for rows in torch.randperm(len(shown)).split(32):
             part = {k: v if k == "table" else v[rows] for k, v in batch.items()}
             logits = model(part)
             loss = nn.functional.binary_cross_entropy_with_logits(
@@ -68,15 +65,11 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
 def train(epochs: int = 40, path: Path | None = None) -> dict:
     sessions, features = prepare()
     train_sessions, valid_sessions = split(sessions)
-    if len(train_sessions) < 20 or not features:
-        raise ValueError("not enough sessions; run simulate and the event worker first")
-    started = time.perf_counter()
     model = fit(encode(train_sessions, features), epochs)
     report = {
         "sessions": {"train": len(train_sessions), "valid": len(valid_sessions)},
         "trained_until": train_sessions[-1]["start"].isoformat(),
         "embedding_model": embedding_model(),
-        "seconds": round(time.perf_counter() - started, 1),
         "ndcg@10": compare(encode(valid_sessions, features), {"model": model}),
     }
     save(model, path or Path(settings().model_dir) / "latest.pt", report)

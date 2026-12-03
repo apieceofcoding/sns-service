@@ -15,7 +15,6 @@ import { useRepost, useUnrepost } from "@/hooks/api/use-reposts"
 interface RepostMenuProps {
   post: Post
   onQuoteClick: () => void
-  /** True when this row is my own repost of the post. */
   disableRepost?: boolean
   isReposted?: boolean
 }

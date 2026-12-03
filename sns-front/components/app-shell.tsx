@@ -2,7 +2,6 @@ import type React from "react"
 import { Sidebar } from "./sidebar"
 import { RightPanel } from "./right-panel"
 
-/** Left navigation and a 600px center column, as on X. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen justify-center">
@@ -13,7 +12,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Sticky page title with a back button. */
 export function PageHeader({ title, subtitle, onBack }: { title: string; subtitle?: string; onBack: () => void }) {
   return (
     <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 bg-background/65 px-4 backdrop-blur-md">
@@ -35,7 +33,6 @@ export function PageHeader({ title, subtitle, onBack }: { title: string; subtitl
   )
 }
 
-/** Menu pages outside the course: a title and an X-style empty state. */
 export function EmptyPage({ title, heading, body }: { title: string; heading: string; body: string }) {
   return (
     <AppShell>

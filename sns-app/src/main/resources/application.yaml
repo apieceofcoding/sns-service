@@ -54,9 +54,6 @@ management:
           transport: http
 recommend:
   feed-base-url: "${RECOMMEND_FEED_BASE_URL:http://localhost:8001}"
-  base-url: "${RECOMMEND_BASE_URL:http://localhost:8081}"
-  connect-timeout: 200ms
-  timeout: 200ms
 logging:
   structured:
     format:

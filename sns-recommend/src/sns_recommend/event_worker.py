@@ -86,20 +86,13 @@ def drain() -> dict[str, int]:
 
 
 def run_poller() -> None:
-    delay = 3
     while True:
         try:
-            processed = poll_once()["processed"]
+            if poll_once()["processed"]:
+                continue
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Event worker retry in %ss: %s", delay, type(exc).__name__)
-            time.sleep(delay)
-            delay = min(delay * 2, 30)
-            continue
-        delay = 3
-        if processed:
-            logger.info("processed=%s", processed)
-        else:
-            time.sleep(3)
+            logger.warning("Event worker retry: %s", type(exc).__name__)
+        time.sleep(3)
 
 
 def main() -> None:

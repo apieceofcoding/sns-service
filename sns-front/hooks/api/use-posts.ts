@@ -30,7 +30,6 @@ export function useCreatePost() {
   })
 }
 
-// A post counts one view per page load.
 const viewedPostIds = new Set<number>()
 
 export function useIncrementView() {

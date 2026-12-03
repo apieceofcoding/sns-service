@@ -17,7 +17,6 @@ export function TweetComposer() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { uploadingMedia, completedMediaIds, uploadMedia, removeMedia, clearAll, isUploading } = useMediaUpload()
 
-  // The sidebar's 게시하기 opens home with ?compose from other pages.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("compose")) document.getElementById("composer")?.focus()
   }, [])
