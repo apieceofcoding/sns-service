@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Profile image, or the first letter of the name when there is none. */
 export function UserAvatar({
   username,
   imageUrl,

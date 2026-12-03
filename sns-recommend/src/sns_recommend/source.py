@@ -5,12 +5,6 @@ from .db import source_connection
 VISIBLE = "deleted_at IS NULL AND parent_id IS NULL AND repost_id IS NULL"
 
 
-def user_exists(user_id):
-    with source_connection() as conn:
-        row = conn.execute("SELECT 1 FROM users WHERE id=%s AND deleted_at IS NULL", (user_id,))
-        return row.fetchone() is not None
-
-
 def post_hashes():
     with source_connection() as conn:
         rows = conn.execute(

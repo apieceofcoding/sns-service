@@ -20,7 +20,6 @@ const EMPTY: Record<FollowListKind, [string, string]> = {
   following: ["아직 팔로우하는 계정이 없습니다", "이 계정이 팔로우하는 사람이 여기에 표시됩니다."],
 }
 
-/** X-style followers and following pages: tabs on top, one row per account. */
 export function FollowList({ userId, kind }: { userId: number; kind: FollowListKind }) {
   const router = useRouter()
   const { data: user } = useUser(userId)

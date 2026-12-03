@@ -50,6 +50,6 @@ public class FollowCountService {
 
     private void createFollowCount(Long userId) {
         FollowCount followCount = FollowCount.create(userId);
-        followCountRepository.save(followCount); // userId 중복일 경우 DataIntegrityViolationException
+        followCountRepository.save(followCount);
     }
 }

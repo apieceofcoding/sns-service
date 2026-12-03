@@ -2,7 +2,6 @@ import type React from "react"
 import Link from "next/link"
 import { Feather } from "lucide-react"
 
-/** Login and signup share one X-style screen: mark, title, fields, white pill button. */
 export function AuthForm({
   title,
   submitLabel,

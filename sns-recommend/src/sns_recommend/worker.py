@@ -47,7 +47,3 @@ def main() -> None:
         except Exception as exc:  # noqa: BLE001
             logger.warning("Worker retry: %s", type(exc).__name__)
         time.sleep(INTERVAL_SECONDS)
-
-
-if __name__ == "__main__":
-    main()
