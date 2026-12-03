@@ -96,7 +96,7 @@ uv run sns-recommend seed
 
 독자 계정(비밀번호 `sample1234`): `jihoon_codes`(백엔드, AI), `haeun_wander`(여행, 여행 영상), `taeyang_fit`(운동, 식단), `sujin_daily`(여행, 운동), `minho_weekend`(AI, 여행 영상)
 
-### part-2. 행동 수집과 후보 수집
+### part-2. 행동 수집과 글 벡터
 
 ```sh
 # Ollama 필요: 모델 설정
@@ -109,8 +109,6 @@ uv run sns-recommend init
 uv run sns-recommend simulate
 # 행동을 user_events로 옮기고 글 임베딩. 1~2분
 uv run sns-recommend-event-worker --once
-# 후보 30개 재현율 평가
-uv run sns-recommend recall
 ```
 
 ### part-3. 순위 모델 학습
@@ -132,8 +130,12 @@ uv sync
 uv run sns-recommend init
 # part-3 모델로 추천 생성
 uv run sns-recommend generate --user 7
+# 후보 30개 재현율 평가. 최근 1시간의 반응 사용
+uv run sns-recommend recall
 # 새 터미널: 추천 조회 API
 uv run uvicorn sns_recommend.api:app --host 0.0.0.0 --port 8001
+# 새 터미널: 이벤트 worker. 화면에서 누른 반응을 추천에 반영
+uv run sns-recommend-event-worker
 # 새 터미널: 추천 worker. 화면의 추천 탭에서 확인
 uv run sns-recommend-worker
 ```
@@ -189,6 +191,18 @@ uv sync
 docker compose -f ../sns-app/docker-compose.yml up -d
 docker compose up -d  # part-2부터
 ```
+
+몇 시간 이상 지났다면 글과 반응이 오래돼 추천, 재현율, 모델 비교가 제대로 나오지 않습니다. 데이터를 지금 시각으로 다시 만들어요. 직접 가입한 계정과 쓴 글은 지워집니다.
+
+```sh
+uv run sns-recommend seed
+# part-2부터
+uv run sns-recommend simulate
+uv run sns-recommend-event-worker --once
+```
+
+- part-3, part-4: 이어서 해당 part의 명령을 실행합니다.
+- part-5, part-6: part-5 브랜치에서 다시 만든 뒤 `train`부터 `rollback`까지 실행합니다. `rollback` 뒤에는 반응 방식이 바뀌기 전 모델이 서비스 모델이므로, part-6에서 `promote --version 1`은 건너뜁니다.
 
 ## 실습 데이터
 
