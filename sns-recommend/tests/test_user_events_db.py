@@ -270,4 +270,4 @@ def test_rejected_model_is_logged_but_not_registered(tmp_path, monkeypatch) -> N
     event_worker.drain()
     result = trainer.retrain(force=True, epochs=2)
     assert result["promoted"] is False and "version" not in result
-    assert registry.last_run()["outcome"] == "rejected" and registry.versions() == []
+    assert registry.last_run()["outcome"] == "rejected" and registry.active() is None
