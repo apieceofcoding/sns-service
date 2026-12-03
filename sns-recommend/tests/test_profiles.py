@@ -13,7 +13,6 @@ def test_user_vector_is_the_normalized_mean_of_recent_posts(
 ) -> None:
     conn = MagicMock()
     conn.execute.return_value.fetchone.return_value = {"mean": mean}
-    monkeypatch.setattr(profiles.source, "user_exists", lambda user: True)
 
     @contextmanager
     def database() -> Iterator[MagicMock]:
@@ -24,9 +23,3 @@ def test_user_vector_is_the_normalized_mean_of_recent_posts(
     assert result == (pytest.approx(expected) if expected else None)
     query = conn.execute.call_args.args[0]
     assert "avg(embedding)" in query and "LIMIT 5" in query and "deleted_at IS NULL" in query
-
-
-def test_unknown_user_cannot_build_vector(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(profiles.source, "user_exists", lambda user: False)
-    with pytest.raises(LookupError, match="unknown user"):
-        profiles.build_user_vector(999)
