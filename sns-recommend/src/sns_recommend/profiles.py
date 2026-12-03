@@ -3,11 +3,14 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
+from . import source
 from .db import connection
 from .embeddings import embedding_model, normalize
 
 
 def build_user_vector(user_id: int, before: datetime | None = None) -> list[float] | None:
+    if not source.user_exists(user_id):
+        raise LookupError("unknown user")
     reference = before or datetime.now(UTC)
     with connection() as conn:
         row = conn.execute(
