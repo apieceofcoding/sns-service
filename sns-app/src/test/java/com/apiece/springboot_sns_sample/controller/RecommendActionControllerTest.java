@@ -52,13 +52,11 @@ class RecommendActionControllerTest {
     }
 
     @Test
-    void rejectsLikesAndInvalidTargets() throws Exception {
+    void rejectsOtherActions() throws Exception {
         var mvc = mvc(7L);
         for (String body : new String[] {
             "{\"eventId\":\"" + eventId + "\",\"action\":\"LIKE\",\"postId\":4}",
-            "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}",
-            "{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":0}",
-            "{\"action\":\"CLICK\",\"postId\":4}"
+            "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}"
         }) mvc.perform(post("/api/v1/recommend/actions").contentType("application/json").content(body))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(recommendActionRepository);

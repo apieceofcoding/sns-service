@@ -40,7 +40,7 @@ def test_the_model_learns_the_latest_interest():
     sessions, features = synthetic_sessions()
     train, valid = split(sessions)
     assert train[-1]["start"] < valid[0]["start"]
-    model = fit(encode(train, features), epochs=20, batch_size=16)
+    model = fit(encode(train, features), epochs=20)
     report = compare(encode(valid, features), {"model": model})
     assert report["model"] > 0.9
 

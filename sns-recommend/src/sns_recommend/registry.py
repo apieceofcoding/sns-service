@@ -123,17 +123,3 @@ def rollback() -> dict:
     c.set_registered_model_alias(MODEL, CHAMPION, str(previous["id"]))
     c.delete_registered_model_alias(MODEL, PREVIOUS)
     return {"active": previous["id"]}
-
-
-def versions(limit: int = 10) -> list[dict]:
-    c = client()
-    try:
-        aliases = c.get_registered_model(MODEL).aliases
-    except MlflowException:
-        return []
-    found = sorted(c.search_model_versions(f"name='{MODEL}'"), key=lambda v: -int(v.version))
-    rows = [row(v) for v in found[:limit]]
-    for item in rows:
-        item["aliases"] = [a for a, v in aliases.items() if int(v) == item["id"]]
-        del item["embedding_model"]
-    return rows

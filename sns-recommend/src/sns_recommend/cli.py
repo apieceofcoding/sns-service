@@ -9,7 +9,7 @@ from .feed import redis_client
 def main():
     parser = argparse.ArgumentParser(prog="sns-recommend")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "seed", "models", "rollback"):
+    for name in ("init", "seed", "rollback"):
         commands.add_parser(name)
     simulate = commands.add_parser("simulate", help="synthetic readers see posts and react")
     simulate.add_argument("--users", type=int, default=300)
@@ -73,10 +73,6 @@ def run(args):
         from .generation import generate
 
         return generate(args.user)
-    if args.command == "models":
-        from .registry import versions
-
-        return versions()
     if args.command == "rollback":
         from .registry import rollback
 

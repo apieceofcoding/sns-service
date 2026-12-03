@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useAuth } from "@/hooks/api/use-auth"
 import { UserAvatar } from "./user-avatar"
 
-/** X-style write dialog used for replies and quotes. */
 export function ComposeDialog({
   open,
   onOpenChange,

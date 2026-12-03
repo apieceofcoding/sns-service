@@ -63,10 +63,7 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
         posts = {p["id"]: p for p in simulator.visible_posts()}
         rows: tuple[list, list, list] = ([], [], [])
         for user_id, taste in tastes.items():
-            try:
-                generate(user_id)
-            except (LookupError, RuntimeError):
-                continue
+            generate(user_id)
             feed = read_feed(user_id)
             feed["post_ids"] = feed["post_ids"][: simulator.SHOWN]
             record_served(user_id, feed)

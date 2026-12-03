@@ -7,5 +7,3 @@ CREATE TABLE IF NOT EXISTS experiments (
  stopped_at timestamptz,
  decision text
 );
-CREATE UNIQUE INDEX IF NOT EXISTS experiments_one_running ON experiments((true))
- WHERE stopped_at IS NULL;

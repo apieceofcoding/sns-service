@@ -23,7 +23,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class MediaService {
 
-    private static final long MULTIPART_THRESHOLD = 8 * 1024 * 1024; // 8MB = 8,388,608
+    private static final long MULTIPART_THRESHOLD = 8 * 1024 * 1024;
 
     private final MediaRepository mediaRepository;
     private final MultipartService multipartService;

@@ -169,10 +169,6 @@ def upload_images():
         s3.head_bucket(Bucket=s.storage_bucket)
     except ClientError:
         s3.create_bucket(Bucket=s.storage_bucket)
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=s.storage_bucket):
-        keys = [{"Key": obj["Key"]} for obj in page.get("Contents", [])]
-        if keys:
-            s3.delete_objects(Bucket=s.storage_bucket, Delete={"Objects": keys})
     sizes = {}
     for path in sorted(IMAGES.rglob("*.webp")):
         key = f"seed/{path.relative_to(IMAGES).as_posix()}"
