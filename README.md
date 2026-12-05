@@ -84,6 +84,8 @@ npm run dev
 
 명령은 `sns-recommend/`에서 실행하고, 브랜치를 바꾸기 전 API와 worker를 `Ctrl+C`로 종료합니다. Windows는 `.\gradlew.bat`, `curl.exe`를 씁니다.
 
+VS Code에서 import 경고가 보이면 `Python: Select Interpreter`로 `sns-recommend/.venv`를 선택합니다.
+
 ### part-1. SNS 서비스와 실습 환경
 
 ```sh
