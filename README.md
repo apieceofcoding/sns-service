@@ -84,11 +84,6 @@ npm run dev
 
 명령은 `sns-recommend/`에서 실행하고, 브랜치를 바꾸기 전 API와 worker를 `Ctrl+C`로 종료합니다. Windows는 `.\gradlew.bat`, `curl.exe`를 씁니다.
 
-VS Code에서 import 경고(주황색 줄)가 보이면 프로젝트의 파이썬을 선택합니다.
-
-1. `Cmd+Shift+P`(Windows는 `Ctrl+Shift+P`)를 누르고 `Python: Select Interpreter`를 선택합니다.
-2. `sns-recommend/.venv/bin/python`(Windows는 `sns-recommend\.venv\Scripts\python.exe`)을 고릅니다. 목록에 없으면 `Enter interpreter path...`에서 이 경로를 입력합니다.
-
 ### part-1. SNS 서비스와 실습 환경
 
 ```sh
@@ -98,6 +93,11 @@ uv sync
 # 사용자, 글, 팔로우, 이미지 생성. 다시 실행하면 SNS 데이터를 모두 지우고 새로 만듦
 uv run sns-recommend seed
 ```
+
+VS Code에서 import 경고(주황색 줄)가 보이면 위의 `uv sync`로 생긴 `sns-recommend/.venv`를 선택합니다.
+
+1. `Cmd+Shift+P`(Windows는 `Ctrl+Shift+P`)를 누르고 `Python: Select Interpreter`를 선택합니다.
+2. `sns-recommend/.venv/bin/python`(Windows는 `sns-recommend\.venv\Scripts\python.exe`)을 고릅니다. 목록에 없으면 `Enter interpreter path...`에서 이 경로를 입력합니다.
 
 독자 계정(비밀번호 `sample1234`): `jihoon_codes`(백엔드, AI), `haeun_wander`(여행, 여행 영상), `taeyang_fit`(운동, 식단), `sujin_daily`(여행, 운동), `minho_weekend`(AI, 여행 영상)
 
