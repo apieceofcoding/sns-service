@@ -1,6 +1,6 @@
 # SNS 추천 서비스 실습
 
-행동 데이터로 순위 모델을 학습해 추천 피드를 만들고 운영하는 실습입니다. part-1부터 part-6까지 순서대로 진행해요.
+행동 데이터로 순위 모델을 학습해 추천 피드를 만들고 운영하는 실습입니다. part-1부터 part-8까지 순서대로 진행해요.
 
 | 폴더                                     | 역할                                       |
 | ---------------------------------------- | ------------------------------------------ |
@@ -101,42 +101,62 @@ VS Code에서 import 경고(주황색 줄)가 보이면 위의 `uv sync`로 생�
 
 독자 계정(비밀번호 `sample1234`): `jihoon_codes`(백엔드, AI), `haeun_wander`(여행, 여행 영상), `taeyang_fit`(운동, 식단), `sujin_daily`(여행, 운동), `minho_weekend`(AI, 여행 영상)
 
-### part-2. 행동 수집과 글 벡터
+### part-2. 행동 수집
 
 ```sh
-# Ollama 필요: 모델 설정
-git switch part-2-events-embeddings
+git switch part-2-events
 # SNS 앱 다시 실행 후 추천 DB 실행
 docker compose up -d
 uv sync
 uv run sns-recommend init
 # 합성 독자 300명의 노출과 반응 기록
 uv run sns-recommend simulate
-# 행동을 user_events로 옮기고 글 임베딩. 1~2분
+# 행동을 user_events로 옮기기
 uv run sns-recommend-event-worker --once
 ```
 
-### part-3. 순위 모델 학습
+### part-3. 글 벡터
 
 ```sh
-git switch part-3-ranking-model
+# Ollama 필요: 모델 설정
+git switch part-3-embeddings
+uv sync
+uv run sns-recommend init
+# 글 1,200개 임베딩. 1~2분
+uv run sns-recommend-event-worker --once
+```
+
+### part-4. 순위 모델 학습
+
+```sh
+git switch part-4-ranking-model
 # PyTorch 설치. 처음 한 번 약 600MB
 uv sync
 # 학습과 평가(NDCG@10). CPU에서 1~2분
 uv run sns-recommend train
 ```
 
-### part-4. 추론과 피드 제공
+### part-5. 후보 수집
 
 ```sh
-git switch part-4-inference
-# SNS 앱 다시 실행 후
+git switch part-5-retrieval
 uv sync
-uv run sns-recommend init
-# part-3 모델로 추천 생성
-uv run sns-recommend generate --user 7
+# 독자 7번의 후보 30개와 고른 경로
+uv run sns-recommend candidates --user 7
 # 후보 30개 재현율 평가. 최근 1시간의 반응 사용
 uv run sns-recommend recall
+```
+
+### part-6. 추론과 피드 제공
+
+```sh
+git switch part-6-inference
+# SNS 앱 다시 실행 후 Redis 추가
+docker compose up -d
+uv sync
+uv run sns-recommend init
+# part-4 모델로 추천 생성
+uv run sns-recommend generate --user 7
 # 새 터미널: 추천 조회 API
 uv run uvicorn sns_recommend.api:app --host 0.0.0.0 --port 8001
 # 새 터미널: 이벤트 worker. 화면에서 누른 반응을 추천에 반영
@@ -145,10 +165,10 @@ uv run sns-recommend-event-worker
 uv run sns-recommend-worker
 ```
 
-### part-5. 지속 학습 파이프라인
+### part-7. 지속 학습 파이프라인
 
 ```sh
-git switch part-5-mlops
+git switch part-7-mlops
 # MLflow 서버 추가. 학습 기록은 http://localhost:55000
 docker compose up -d
 uv sync
@@ -165,10 +185,10 @@ uv run sns-recommend train
 uv run sns-recommend rollback
 ```
 
-### part-6. A/B 실험과 운영
+### part-8. A/B 실험과 운영
 
 ```sh
-git switch part-6-operations
+git switch part-8-operations
 uv sync
 uv run sns-recommend init
 # 첫 모델로 서비스, 새 모델은 후보로 학습
@@ -206,8 +226,19 @@ uv run sns-recommend simulate
 uv run sns-recommend-event-worker --once
 ```
 
-- part-3, part-4: 이어서 해당 part의 명령을 실행합니다.
-- part-5, part-6: part-5 브랜치에서 다시 만든 뒤 `train`부터 `rollback`까지 실행합니다. `rollback` 뒤에는 반응 방식이 바뀌기 전 모델이 서비스 모델이므로, part-6에서 `promote --version 1`은 건너뜁니다.
+- part-4, part-5, part-6: 이어서 해당 part의 명령을 실행합니다.
+- part-7, part-8: part-7 브랜치에서 다시 만든 뒤 `train`부터 `rollback`까지 실행합니다. `rollback` 뒤에는 반응 방식이 바뀌기 전 모델이 서비스 모델이므로, part-8에서 `promote --version 1`은 건너뜁니다.
+
+## 미리 들어 있는 파일
+
+강의에서 직접 입력하지 않는 파일은 `main`부터 들어 있습니다. 모두 `sns-recommend/src/sns_recommend/`에 있어요.
+
+| 파일                          | 내용                                        | 쓰는 곳    |
+| ----------------------------- | ------------------------------------------- | ---------- |
+| `seed.py`, `post_examples.py` | 사용자, 글, 팔로우, 이미지 예시 데이터 생성 | part-1부터 |
+| `images/`                     | 글과 프로필에 붙는 예시 이미지              | part-1부터 |
+| `simulator.py`                | 합성 독자의 노출, 클릭, 좋아요 생성         | part-2부터 |
+| `feed_simulator.py`           | A/B 실험에서 합성 독자가 추천 피드에 반응   | part-8     |
 
 ## 실습 데이터
 
@@ -236,12 +267,12 @@ uv run sns-recommend-event-worker --once
 | SNS DB (`snsdb`, 5432)       | 회원, 게시글, 좋아요 원본과 post_actions                               | `SOURCE_DATABASE_URL` |
 | 추천 DB (`recommend`, 55432) | user_events, 읽은 위치, 글 벡터, 생성 기록, 서빙 기록, 실험             | `DATABASE_URL`        |
 | Redis (56379)                | 완성된 추천 ID 목록                                                    | `REDIS_URL`           |
-| MLflow (55000, part-5부터)   | 학습 기록(run), 등록된 모델 버전, 모델 파일                            | `MLFLOW_TRACKING_URI` |
+| MLflow (55000, part-7부터)   | 학습 기록(run), 등록된 모델 버전, 모델 파일                            | `MLFLOW_TRACKING_URI` |
 | `sns-recommend/models/`      | 학습한 모델 파일                                                       | 기본 경로             |
 
 ## 모델 설정
 
-임베딩은 Ollama 로컬 모델을 씁니다(part-2부터, API 키 불필요).
+임베딩은 Ollama 로컬 모델을 씁니다(part-3부터, API 키 불필요).
 
 ```sh
 # Ollama 설치 후 한 번
