@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 import pytest
 
 from sns_recommend import seed
-from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 
 READER = 7
