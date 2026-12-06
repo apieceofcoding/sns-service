@@ -17,7 +17,9 @@ def run(args):
         name = f"exp-{datetime.now(UTC):%m%d-%H%M}"
         return experiment.start(name, args.min_impressions)
     if args.action == "run":
-        return experiment.simulate_feed(args.rounds, args.users)
+        from ..feed_simulator import simulate_feed
+
+        return simulate_feed(args.rounds, args.users)
     if args.action == "stop":
         return experiment.stop()
     return experiment.report()

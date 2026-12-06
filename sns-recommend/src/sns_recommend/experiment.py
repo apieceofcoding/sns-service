@@ -1,35 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
 from random import Random
 
-from . import simulator
-from .db import connection, source_connection
-from .event_worker import drain
-from .feed import read_feed
-from .measurement import record_served
+from .db import connection
 from .registry import active, newest_candidate, promote, reject
-from .seed import advance_identity, post_fields
 
 ARMS = ("control", "treatment")
-NEW_POSTS = 12
 LIKE_TOLERANCE = 0.95
-
-
-def publish_posts(count: int) -> int:
-    now = datetime.now(UTC)
-    with source_connection() as conn:
-        first = conn.execute("SELECT max(id)+1 AS next FROM posts").fetchone()["next"]
-        for post_id in range(first, first + count):
-            author_id, body = post_fields(post_id)
-            conn.execute(
-                """INSERT INTO posts(id,user_id,content,like_count,repost_count,reply_count,
-                view_count,created_at,modified_at) VALUES (%s,%s,%s,0,0,0,0,%s,%s)""",
-                (post_id, author_id, body, now, now),
-            )
-        advance_identity(conn, "posts")
-    return count
 
 
 def arm(user_id: int, name: str) -> str:
@@ -62,34 +40,6 @@ def start(name: str, min_impressions: int = 3000) -> dict:
             VALUES (%s,%s,%s,%s) RETURNING *""",
             (name, (active() or {}).get("id"), candidate["id"], min_impressions),
         ).fetchone()
-
-
-def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
-    from .generation import generate
-
-    if running() is None:
-        raise LookupError("start an experiment first")
-    rnd = Random(f"feed:{datetime.now(UTC):%Y%m%d%H%M}")
-    tastes = {u: simulator.taste(u) for u in simulator.readers(users)}
-    moods = {u: max(t, key=t.get) for u, t in tastes.items()}
-    cost = simulator.age_cost()
-    for _ in range(rounds):
-        publish_posts(NEW_POSTS)
-        drain()
-        posts = {p["id"]: p for p in simulator.visible_posts()}
-        rows: tuple[list, list, list] = ([], [], [])
-        for user_id, taste in tastes.items():
-            generate(user_id)
-            feed = read_feed(user_id)
-            feed["post_ids"] = feed["post_ids"][: simulator.SHOWN]
-            record_served(user_id, feed)
-            moods[user_id] = simulator.drift(rnd, taste, moods[user_id])
-            shown = [posts[i] for i in feed["post_ids"] if i in posts]
-            now = datetime.now(UTC)
-            simulator.visit(rnd, user_id, shown, now, taste, moods[user_id], cost, rows)
-        simulator.write(*rows)
-    drain()
-    return {"rounds": rounds, **report()}
 
 
 def compare_readers(control: list[tuple[int, int]], treatment: list[tuple[int, int]]) -> dict:

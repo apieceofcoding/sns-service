@@ -6,6 +6,7 @@ from conftest import POSTS, READER
 from sns_recommend import (
     event_worker,
     experiment,
+    feed_simulator,
     generation,
     measurement,
     registry,
@@ -43,12 +44,12 @@ def test_experiment_serves_each_group_its_model_and_promotes_the_winner(
     with pytest.raises(ValueError, match="running"):
         experiment.start("ab-other")
     assert trainer.retrain(force=True)["trained"] is False
-    result = experiment.simulate_feed(rounds=1, users=20)
+    result = feed_simulator.simulate_feed(rounds=1, users=20)
     assert all(a["readers"] and a["impressions"] for a in result["arms"].values())
     with connection() as conn:
         served = conn.execute("SELECT * FROM served_posts WHERE experiment='ab-test'").fetchall()
         newest = conn.execute("SELECT max(post_id) AS id FROM post_embeddings").fetchone()["id"]
-    assert newest == POSTS + experiment.NEW_POSTS
+    assert newest == POSTS + feed_simulator.NEW_POSTS
     models = {"control": first["version"], "treatment": second["version"]}
     assert all(
         row["arm"] == experiment.arm(row["user_id"], "ab-test")
