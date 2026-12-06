@@ -2,7 +2,6 @@ import os
 from datetime import UTC, datetime
 
 import pytest
-from redis import Redis
 
 from sns_recommend import seed
 from sns_recommend.config import settings
@@ -23,7 +22,6 @@ def db(monkeypatch: pytest.MonkeyPatch) -> None:
     initialize()
     with connection() as conn:
         clear_tables(conn)
-    Redis.from_url(settings().redis_url).flushdb()
     monkeypatch.setattr(seed, "POSTS", POSTS)
     seed.seed()
 
