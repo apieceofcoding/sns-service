@@ -47,7 +47,7 @@ docker compose version
 uv --version
 node --version
 npm --version
-uv python install 3.13
+uv python install 3.15
 ```
 
 Java는 25, Docker는 서버 정보가 나오면 됩니다.
