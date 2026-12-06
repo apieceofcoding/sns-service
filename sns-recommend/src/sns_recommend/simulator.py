@@ -6,7 +6,7 @@ from random import Random
 from uuid import uuid4
 
 from .db import connection, source_connection
-from .seed import AUTHORS, READERS, TOPICS, advance_identity, post_fields, topic_of
+from .seed import AUTHORS, READERS, TOPICS, advance_identity, topic_of
 from .source import VISIBLE
 
 FIRST_SIMULATED_USER = 101
@@ -84,21 +84,6 @@ def write(impressions: list, actions: list, likes: list) -> None:
                 "UPDATE posts SET like_count=like_count+1 WHERE id=%s",
                 [(post_id,) for _, post_id, _, _ in likes],
             )
-
-
-def publish_posts(count: int) -> int:
-    now = datetime.now(UTC)
-    with source_connection() as conn:
-        first = conn.execute("SELECT max(id)+1 AS next FROM posts").fetchone()["next"]
-        for post_id in range(first, first + count):
-            author_id, body = post_fields(post_id)
-            conn.execute(
-                """INSERT INTO posts(id,user_id,content,like_count,repost_count,reply_count,
-                view_count,created_at,modified_at) VALUES (%s,%s,%s,0,0,0,0,%s,%s)""",
-                (post_id, author_id, body, now, now),
-            )
-        advance_identity(conn, "posts")
-    return count
 
 
 def simulate(users: int = 300, sessions: int = 15, hours: float = 4, shift: bool = False):

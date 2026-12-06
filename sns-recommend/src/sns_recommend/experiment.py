@@ -5,15 +5,31 @@ from datetime import UTC, datetime
 from random import Random
 
 from . import simulator
-from .db import connection
+from .db import connection, source_connection
 from .event_worker import drain
 from .feed import read_feed
 from .measurement import record_served
 from .registry import active, newest_candidate, promote, reject
+from .seed import advance_identity, post_fields
 
 ARMS = ("control", "treatment")
 NEW_POSTS = 12
 LIKE_TOLERANCE = 0.95
+
+
+def publish_posts(count: int) -> int:
+    now = datetime.now(UTC)
+    with source_connection() as conn:
+        first = conn.execute("SELECT max(id)+1 AS next FROM posts").fetchone()["next"]
+        for post_id in range(first, first + count):
+            author_id, body = post_fields(post_id)
+            conn.execute(
+                """INSERT INTO posts(id,user_id,content,like_count,repost_count,reply_count,
+                view_count,created_at,modified_at) VALUES (%s,%s,%s,0,0,0,0,%s,%s)""",
+                (post_id, author_id, body, now, now),
+            )
+        advance_identity(conn, "posts")
+    return count
 
 
 def arm(user_id: int, name: str) -> str:
@@ -58,7 +74,7 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
     moods = {u: max(t, key=t.get) for u, t in tastes.items()}
     cost = simulator.age_cost()
     for _ in range(rounds):
-        simulator.publish_posts(NEW_POSTS)
+        publish_posts(NEW_POSTS)
         drain()
         posts = {p["id"]: p for p in simulator.visible_posts()}
         rows: tuple[list, list, list] = ([], [], [])

@@ -17,10 +17,8 @@ def feed_key(user_id):
     return f"recommend:feed:{user_id}"
 
 
-def publish(user_id, ids, strategy, model_version=None, experiment=None, arm=None):
-    payload = {"ids": ids, "strategy": strategy, "model_version": model_version}
-    payload |= {"experiment": experiment, "arm": arm}
-    payload["created_at"] = time.time()
+def publish(user_id, ids, strategy, **meta):
+    payload = {"ids": ids, "strategy": strategy, **meta, "created_at": time.time()}
     redis_client().set(feed_key(user_id), json.dumps(payload), ex=settings().snapshot_ttl)
 
 
@@ -36,11 +34,5 @@ def read_feed(user_id):
         return {"ready": False, "post_ids": []}
     data = json.loads(raw)
     seen = excluded_ids(user_id)
-    return {
-        "ready": True,
-        "post_ids": [i for i in data["ids"] if i not in seen],
-        "strategy": data["strategy"],
-        "model_version": data["model_version"],
-        "experiment": data["experiment"],
-        "arm": data["arm"],
-    }
+    meta = {k: v for k, v in data.items() if k not in ("ids", "created_at")}
+    return {"ready": True, "post_ids": [i for i in data["ids"] if i not in seen], **meta}

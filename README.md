@@ -88,7 +88,9 @@ npm run dev
 
 ```sh
 git switch part-1-environment
-# SNS 앱 실행 후
+# SNS 앱 실행 후 추천 DB, Redis, MLflow 실행
+docker compose up -d
+# 모든 part의 패키지 설치. 처음 한 번 PyTorch 포함 약 600MB
 uv sync
 # 사용자, 글, 팔로우, 이미지 생성. 다시 실행하면 SNS 데이터를 모두 지우고 새로 만듦
 uv run sns-recommend seed
@@ -106,9 +108,7 @@ VS Code에서 import 경고(주황색 줄)가 보이면 위의 `uv sync`로 생�
 ```sh
 # Ollama 필요: 모델 설정
 git switch part-2-events-embeddings
-# SNS 앱 다시 실행 후 추천 DB 실행
-docker compose up -d
-uv sync
+# SNS 앱 다시 실행 후
 uv run sns-recommend init
 # 합성 독자 300명의 노출과 반응 기록
 uv run sns-recommend simulate
@@ -120,8 +120,6 @@ uv run sns-recommend-event-worker --once
 
 ```sh
 git switch part-3-ranking-model
-# PyTorch 설치. 처음 한 번 약 600MB
-uv sync
 # 학습과 평가(NDCG@10). CPU에서 1~2분
 uv run sns-recommend train
 ```
@@ -131,7 +129,6 @@ uv run sns-recommend train
 ```sh
 git switch part-4-inference
 # SNS 앱 다시 실행 후
-uv sync
 uv run sns-recommend init
 # part-3 모델로 추천 생성
 uv run sns-recommend generate --user 7
@@ -149,9 +146,7 @@ uv run sns-recommend-worker
 
 ```sh
 git switch part-5-mlops
-# MLflow 서버 추가. 학습 기록은 http://localhost:55000
-docker compose up -d
-uv sync
+# 학습 기록은 http://localhost:55000
 uv run sns-recommend init
 # 학습을 MLflow run으로 기록, 기준을 통과하면 모델 버전으로 등록 후 교체
 uv run sns-recommend train
@@ -169,7 +164,6 @@ uv run sns-recommend rollback
 
 ```sh
 git switch part-6-operations
-uv sync
 uv run sns-recommend init
 # 첫 모델로 서비스, 새 모델은 후보로 학습
 uv run sns-recommend promote --version 1
@@ -187,14 +181,14 @@ uv run sns-recommend experiment stop
 # 화면, API, worker는 Ctrl+C. sns-recommend/에서
 # 데이터는 유지
 docker compose -f ../sns-app/docker-compose.yml down
-docker compose down  # part-2부터
+docker compose down
 ```
 
 ```sh
 # 이어서 실행: 해당 브랜치의 sns-recommend/
 uv sync
 docker compose -f ../sns-app/docker-compose.yml up -d
-docker compose up -d  # part-2부터
+docker compose up -d
 ```
 
 몇 시간 이상 지났다면 글과 반응이 오래돼 추천, 재현율, 모델 비교가 제대로 나오지 않습니다. 데이터를 지금 시각으로 다시 만들어요. 직접 가입한 계정과 쓴 글은 지워집니다.
