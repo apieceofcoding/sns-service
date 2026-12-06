@@ -24,6 +24,10 @@ def source_connection():
         yield conn
 
 
+def recommend_ddl() -> list[Path]:
+    return sorted((ROOT / "sql").glob("*.sql"))
+
+
 def initialize():
     with source_connection() as conn:
         app_ddl = ROOT.parent / "sns-app/src/main/resources/ddl.sql"
@@ -34,14 +38,13 @@ def initialize():
             conn.execute(ddl)
         for path in sorted((ROOT / "sql/source").glob("*.sql")):
             conn.execute(path.read_text())
-    with connection() as conn:
-        for path in sorted((ROOT / "sql").glob("*.sql")):
-            conn.execute(path.read_text())
+    if paths := recommend_ddl():
+        with connection() as conn:
+            for path in paths:
+                conn.execute(path.read_text())
 
 
 def clear_tables(conn):
     tables = conn.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'").fetchall()
-    if not tables:
-        return
     names = sql.SQL(",").join(sql.Identifier(t["tablename"]) for t in tables)
     conn.execute(sql.SQL("TRUNCATE {} RESTART IDENTITY").format(names))
