@@ -22,7 +22,7 @@ pytestmark = pytest.mark.usefixtures("db")
 
 def test_cancelled_like_leaves_the_user_vector() -> None:
     like_id = add_like()
-    event_worker.sync_events()
+    event_worker.poll_once()
     assert profiles.build_user_vector(READER) is not None
     with source_connection() as conn:
         conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
