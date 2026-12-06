@@ -1,5 +1,4 @@
 from . import source
-from .config import settings
 from .db import connection
 from .embeddings import embed_texts, embedding_model, vector_sql
 
@@ -29,4 +28,4 @@ def index_changes():
                     embedding=EXCLUDED.embedding""",
                     (post_id, current[post_id], model, vector_sql(vector)),
                 )
-    return {"indexed": len(pending), "mode": settings().model_mode, "model": model}
+    return len(pending)

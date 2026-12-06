@@ -13,8 +13,7 @@ def fresh_registry(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
 
 
-def test_trained_model_is_registered_promoted_and_served(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(trainer.settings(), "model_dir", str(tmp_path))
+def test_trained_model_is_registered_promoted_and_served(monkeypatch) -> None:
     monkeypatch.setattr(trainer, "gate", lambda ndcg: (True, "accepted in this test"))
     simulator.simulate(users=40, sessions=6, hours=3)
     event_worker.drain()
@@ -31,8 +30,7 @@ def test_trained_model_is_registered_promoted_and_served(tmp_path, monkeypatch) 
         registry.rollback()
 
 
-def test_rejected_model_is_logged_but_not_registered(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(trainer.settings(), "model_dir", str(tmp_path))
+def test_rejected_model_is_logged_but_not_registered(monkeypatch) -> None:
     monkeypatch.setattr(trainer, "gate", lambda ndcg: (False, "rejected in this test"))
     simulator.simulate(users=40, sessions=6, hours=3)
     event_worker.drain()

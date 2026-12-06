@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import math
 from pathlib import Path
 
@@ -62,7 +60,7 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
     return sessions, post_features(ids)
 
 
-def train(epochs: int = 40, path: Path | None = None, others: dict | None = None) -> dict:
+def train(epochs: int, path: Path, others: dict[str, Ranker]) -> dict:
     sessions, features = prepare()
     train_sessions, valid_sessions = split(sessions[-settings().train_sessions :])
     model = fit(encode(train_sessions, features), epochs)
@@ -70,7 +68,7 @@ def train(epochs: int = 40, path: Path | None = None, others: dict | None = None
         "sessions": {"train": len(train_sessions), "valid": len(valid_sessions)},
         "trained_until": train_sessions[-1]["start"].isoformat(),
         "embedding_model": embedding_model(),
-        "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **(others or {})}),
+        "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **others}),
     }
-    save(model, path or Path(settings().model_dir) / "latest.pt", report)
+    save(model, path, report)
     return report

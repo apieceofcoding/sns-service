@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import logging
 from functools import lru_cache
 from pathlib import Path
@@ -58,7 +56,6 @@ def row(version) -> dict:
     return {
         "id": int(version.version),
         "embedding_model": run.tags["embedding_model"],
-        "trained_until": run.tags["trained_until"],
         "ndcg": scores,
     }
 
