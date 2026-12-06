@@ -1,75 +1,26 @@
-import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from conftest import READER, add_like, rows
 
-from sns_recommend import (
-    event_worker,
-    events,
-    feed,
-    generation,
-    indexing,
-    profiles,
-    ranking,
-    retrieval,
-    seed,
-    simulator,
-    training,
-    worker,
-)
-from sns_recommend.db import connection, initialize, source_connection
+from sns_recommend import event_worker, indexing, simulator
+from sns_recommend.db import connection, source_connection
 from sns_recommend.sync_cursor import load_position
 
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("SNS_TEST_DISPOSABLE_DB"), reason="needs disposable databases"
-)
-READER = 7
-POSTS = 240
+pytestmark = pytest.mark.usefixtures("db")
 
 
-def rows(action: str, user_id: int = READER) -> list[dict]:
-    with connection() as conn:
-        return conn.execute(
-            "SELECT * FROM user_events WHERE user_id=%s AND action=%s ORDER BY occurred_at",
-            (user_id, action),
-        ).fetchall()
-
-
-@pytest.fixture(autouse=True)
-def clean(monkeypatch: pytest.MonkeyPatch) -> None:
-    initialize()
-    with connection() as conn:
-        conn.execute("TRUNCATE user_events,post_embeddings,user_event_cursors")
-    with source_connection() as conn:
-        conn.execute("TRUNCATE post_actions,likes,posts,users RESTART IDENTITY")
-    feed.redis_client().delete(feed.WANTED, feed.feed_key(READER))
-    monkeypatch.setattr(seed, "POSTS", POSTS)
-    seed.seed()
-
-
-def add_like(post_id: int = 1) -> int:
-    now = datetime.now(UTC)
-    with source_connection() as conn:
-        return conn.execute(
-            """INSERT INTO likes(user_id,post_id,created_at,modified_at)
-            VALUES (%s,%s,%s,%s) RETURNING id""",
-            (READER, post_id, now, now),
-        ).fetchone()["id"]
-
-
-def test_like_is_copied_once_and_cancel_removes_it_from_the_vector() -> None:
+def test_like_is_copied_once_and_cancel_is_recorded() -> None:
     like_id = add_like()
     event_worker.poll_once()
     assert event_worker.sync_events() == 0
     assert [r["source_id"] for r in rows("like")] == [like_id]
-    assert profiles.build_user_vector(READER) is not None
 
     with source_connection() as conn:
         conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
     assert event_worker.sync_events() == 1
     assert rows("like")[0]["deleted_at"] is not None
-    assert profiles.build_user_vector(READER) is None
 
 
 def test_reply_and_repost_target_the_original_post() -> None:
@@ -90,14 +41,14 @@ def test_reply_and_repost_target_the_original_post() -> None:
     assert rows("repost")[0]["post_id"] == 3
 
 
-def test_impression_excludes_post_and_click_is_copied() -> None:
+def test_impression_and_click_are_copied() -> None:
     with source_connection() as conn:
         conn.execute(
             "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
             (uuid4(), READER),
         )
     event_worker.sync_events()
-    assert events.excluded_ids(READER) == {5}
+    assert [r["post_id"] for r in rows("impression")] == [5]
     with source_connection() as conn:
         conn.execute(
             "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,6,'click')",
@@ -105,27 +56,6 @@ def test_impression_excludes_post_and_click_is_copied() -> None:
         )
     event_worker.sync_events()
     assert len(rows("click")) == 1
-
-
-def test_worker_rebuilds_lists_only_for_active_users_without_a_fresh_list() -> None:
-    event_worker.drain()
-    assert worker.due_users() == []
-    with source_connection() as conn:
-        conn.execute(
-            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
-            (uuid4(), READER),
-        )
-    event_worker.sync_events()
-    assert worker.due_users() == [READER]
-    assert worker.run_once() == 1
-    assert worker.due_users() == []
-
-
-def test_reading_without_a_list_asks_the_worker() -> None:
-    assert feed.read_feed(READER)["ready"] is False
-    assert worker.due_users() == [READER]
-    built = generation.generate(READER)
-    assert feed.read_feed(READER)["post_ids"] == built["ids"]
 
 
 def drain_index() -> None:
@@ -204,16 +134,6 @@ def test_simulated_readers_become_events_once() -> None:
     assert event_worker.drain()["events"] == 0
 
 
-def test_candidate_recall_uses_only_what_was_known_before() -> None:
-    simulator.simulate(users=40, sessions=10, hours=3)
-    event_worker.drain()
-    report = retrieval.candidate_recall(hours=1)
-    recall = report["recall@30"]
-    assert report["targets"] > 0
-    assert all(0 <= value <= 1 for value in recall.values())
-    assert recall["candidates"] > recall["random"]
-
-
 def test_late_event_keeps_its_time_and_is_still_copied() -> None:
     event_worker.drain()
     with source_connection() as conn:
@@ -225,28 +145,3 @@ def test_late_event_keeps_its_time_and_is_still_copied() -> None:
     event_worker.sync_events()
     [late] = rows("impression")
     assert late["occurred_at"] < datetime.now(UTC) - timedelta(hours=2)
-
-
-def test_history_skips_cancelled_likes() -> None:
-    keep, cancel = add_like(1), add_like(2)
-    with source_connection() as conn:
-        conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (cancel,))
-    event_worker.poll_once()
-    assert keep and [h[0] for h in ranking.recent_history(READER)] == [1]
-
-
-def test_without_a_model_the_retrieval_order_is_published() -> None:
-    event_worker.drain()
-    add_like()
-    event_worker.sync_events()
-    result = generation.generate(READER)
-    assert result["strategy"] == "embedding"
-
-
-def test_trained_model_is_served(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(training.settings(), "model_dir", str(tmp_path))
-    simulator.simulate(users=40, sessions=6, hours=3)
-    event_worker.drain()
-    report = training.train(epochs=2)
-    served = generation.generate(READER)
-    assert served["strategy"] == "model" and served["model_version"] == report["trained_until"]

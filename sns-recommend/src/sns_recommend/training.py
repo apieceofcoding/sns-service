@@ -62,15 +62,15 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
     return sessions, post_features(ids)
 
 
-def train(epochs: int = 40, path: Path | None = None) -> dict:
+def train(epochs: int = 40, path: Path | None = None, others: dict | None = None) -> dict:
     sessions, features = prepare()
-    train_sessions, valid_sessions = split(sessions)
+    train_sessions, valid_sessions = split(sessions[-settings().train_sessions :])
     model = fit(encode(train_sessions, features), epochs)
     report = {
         "sessions": {"train": len(train_sessions), "valid": len(valid_sessions)},
         "trained_until": train_sessions[-1]["start"].isoformat(),
         "embedding_model": embedding_model(),
-        "ndcg@10": compare(encode(valid_sessions, features), {"model": model}),
+        "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **(others or {})}),
     }
     save(model, path or Path(settings().model_dir) / "latest.pt", report)
     return report
