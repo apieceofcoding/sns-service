@@ -18,9 +18,6 @@ class Settings(BaseSettings):
     model_dir: str = "models"
     snapshot_ttl: int = 1800
     refresh_seconds: int = 300
-    retrain_min_sessions: int = 200
-    train_sessions: int = 2400
-    mlflow_tracking_uri: str = "http://localhost:55000"
     sns_redis_url: str = "redis://localhost:6379/0"
     storage_url: str = "http://localhost:9000"
     storage_bucket: str = "media"
