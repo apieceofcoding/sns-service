@@ -16,6 +16,7 @@ dev = ["pytest>=9,<10", "ruff>=0.17,<1"]
 
 [project.scripts]
 sns-recommend = "sns_recommend.cli:main"
+sns-recommend-event-worker = "sns_recommend.event_worker:main"
 
 [build-system]
 requires = ["hatchling"]

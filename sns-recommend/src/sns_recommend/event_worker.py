@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import time
+
+from .db import connection, source_connection
+from .sync_cursor import load_position, next_position, save_position, settled_before
+
+logger = logging.getLogger(__name__)
+BATCH_SIZE = 1000
+ACTION_SOURCES = (
+    (
+        "likes",
+        """SELECT 'like' AS action,user_id,post_id,
+        created_at AT TIME ZONE 'UTC' AS occurred_at,deleted_at AT TIME ZONE 'UTC' AS deleted_at,
+        modified_at AT TIME ZONE 'UTC' AS changed_at,id AS source_id
+        FROM likes WHERE (modified_at,id)>(%s::timestamp,%s::bigint)
+        ORDER BY modified_at,id LIMIT %s""",
+    ),
+    (
+        "posts",
+        """SELECT CASE WHEN parent_id IS NOT NULL THEN 'reply' ELSE 'repost' END AS action,
+        user_id,COALESCE(parent_id,repost_id) AS post_id,
+        created_at AT TIME ZONE 'UTC' AS occurred_at,deleted_at AT TIME ZONE 'UTC' AS deleted_at,
+        modified_at AT TIME ZONE 'UTC' AS changed_at,id AS source_id
+        FROM posts WHERE (parent_id IS NOT NULL OR repost_id IS NOT NULL)
+        AND (modified_at,id)>(%s::timestamp,%s::bigint)
+        ORDER BY modified_at,id LIMIT %s""",
+    ),
+    (
+        "post_actions",
+        """SELECT action,user_id,post_id,
+        created_at AS occurred_at,NULL::timestamptz AS deleted_at,
+        recorded_at AS changed_at,id AS source_id
+        FROM post_actions WHERE (recorded_at,id)>(%s::timestamptz,%s::bigint)
+        ORDER BY recorded_at,id LIMIT %s""",
+    ),
+)
+
+
+def sync_source(name, query):
+    with connection() as conn:
+        position = load_position(conn, name)
+    reading = position
+    while True:
+        with source_connection() as source:
+            settled = settled_before(source)
+            rows = source.execute(query, (*reading, BATCH_SIZE)).fetchall()
+        with connection() as conn:
+            cur = conn.cursor()
+            cur.executemany(
+                """INSERT INTO user_events(source_id,action,user_id,post_id,occurred_at,deleted_at)
+                VALUES (%(source_id)s,%(action)s,%(user_id)s,%(post_id)s,
+                %(occurred_at)s,%(deleted_at)s)
+                ON CONFLICT(source_id,action) DO UPDATE SET deleted_at=EXCLUDED.deleted_at
+                WHERE user_events.deleted_at IS DISTINCT FROM EXCLUDED.deleted_at""",
+                rows,
+            )
+            changed = cur.rowcount if rows else 0
+            position = next_position(rows, position, settled)
+            save_position(conn, name, position)
+        if changed or len(rows) < BATCH_SIZE:
+            return changed
+        reading = rows[-1]["changed_at"], rows[-1]["source_id"]
+
+
+def sync_events() -> int:
+    return sum(sync_source(*source) for source in ACTION_SOURCES)
+
+
+def poll_once() -> dict[str, int]:
+    events = sync_events()
+    return {"processed": events, "events": events}
+
+
+def drain() -> dict[str, int]:
+    total = {"processed": 0, "events": 0}
+    while (result := poll_once())["processed"]:
+        for key in total:
+            total[key] += result[key]
+    return total
+
+
+def run_poller() -> None:
+    while True:
+        try:
+            if poll_once()["processed"]:
+                continue
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Event worker retry: %s", type(exc).__name__)
+        time.sleep(3)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Copy SNS changes into the recommend database")
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    if args.once:
+        print(json.dumps(drain()))
+    else:
+        run_poller()

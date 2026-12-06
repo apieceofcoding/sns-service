@@ -1,0 +1,126 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from conftest import READER, add_like, rows
+
+from sns_recommend import event_worker, simulator
+from sns_recommend.db import connection, source_connection
+from sns_recommend.sync_cursor import load_position
+
+pytestmark = pytest.mark.usefixtures("db")
+
+
+def test_like_is_copied_once_and_cancel_is_recorded() -> None:
+    like_id = add_like()
+    event_worker.poll_once()
+    assert event_worker.sync_events() == 0
+    assert [r["source_id"] for r in rows("like")] == [like_id]
+
+    with source_connection() as conn:
+        conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
+    assert event_worker.sync_events() == 1
+    assert rows("like")[0]["deleted_at"] is not None
+
+
+def test_reply_and_repost_target_the_original_post() -> None:
+    now = datetime.now(UTC)
+    with source_connection() as conn:
+        conn.execute(
+            """INSERT INTO posts(content,user_id,parent_id,created_at,modified_at)
+            VALUES ('답글',%s,2,%s,%s)""",
+            (READER, now, now),
+        )
+        conn.execute(
+            """INSERT INTO posts(content,user_id,repost_id,created_at,modified_at)
+            VALUES ('',%s,3,%s,%s)""",
+            (READER, now, now),
+        )
+    event_worker.sync_events()
+    assert rows("reply")[0]["post_id"] == 2
+    assert rows("repost")[0]["post_id"] == 3
+
+
+def test_impression_and_click_are_copied() -> None:
+    with source_connection() as conn:
+        conn.execute(
+            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
+            (uuid4(), READER),
+        )
+    event_worker.sync_events()
+    assert [r["post_id"] for r in rows("impression")] == [5]
+    with source_connection() as conn:
+        conn.execute(
+            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,6,'click')",
+            (uuid4(), READER),
+        )
+    event_worker.sync_events()
+    assert len(rows("click")) == 1
+
+
+def age_source_rows() -> None:
+    with source_connection() as conn:
+        conn.execute("UPDATE posts SET modified_at=modified_at-interval '1 hour'")
+        conn.execute("UPDATE likes SET modified_at=modified_at-interval '1 hour'")
+
+
+def test_settled_rows_are_not_read_again_and_late_changes_still_arrive() -> None:
+    like_id = add_like()
+    age_source_rows()
+    assert event_worker.sync_events() == 1
+    with connection() as conn:
+        cursor = conn.execute("SELECT * FROM user_event_cursors WHERE name='likes'").fetchone()
+    assert cursor["last_id"] == like_id
+
+    with connection() as conn:
+        position = load_position(conn, "likes")
+    with source_connection() as conn:
+        query = event_worker.ACTION_SOURCES[0][1]
+        assert conn.execute(query, (*position, 10)).fetchall() == []
+
+    with source_connection() as conn:
+        conn.execute("UPDATE likes SET deleted_at=now(),modified_at=now() WHERE id=%s", (like_id,))
+    assert event_worker.sync_events() == 1
+    assert rows("like")[0]["deleted_at"] is not None
+
+
+def test_large_backlog_is_read_in_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(event_worker, "BATCH_SIZE", 2)
+    for post_id in (1, 2, 3, 4, 5):
+        add_like(post_id)
+    age_source_rows()
+    assert event_worker.sync_source(*event_worker.ACTION_SOURCES[0]) != []
+    assert len(rows("like")) == 2
+    while event_worker.sync_source(*event_worker.ACTION_SOURCES[0]):
+        pass
+    assert len(rows("like")) == 5
+
+
+def test_simulated_readers_become_events_once() -> None:
+    result = simulator.simulate(users=5, sessions=3, hours=2)
+    assert result["readers"] == len(simulator.READERS) + 5 and result["impressions"] > 0
+    with source_connection() as conn:
+        shown = conn.execute(
+            "SELECT count(*) AS n FROM post_actions WHERE action='impression'"
+        ).fetchone()["n"]
+    assert shown == result["impressions"]
+    event_worker.drain()
+    with connection() as conn:
+        copied = conn.execute(
+            "SELECT count(*) AS n FROM user_events WHERE action='impression'"
+        ).fetchone()["n"]
+    assert copied == shown
+    assert event_worker.drain()["events"] == 0
+
+
+def test_late_event_keeps_its_time_and_is_still_copied() -> None:
+    event_worker.drain()
+    with source_connection() as conn:
+        conn.execute(
+            """INSERT INTO post_actions(event_id,user_id,post_id,action,created_at)
+            VALUES (%s,%s,5,'impression',now()-interval '3 hours')""",
+            (uuid4(), READER),
+        )
+    event_worker.sync_events()
+    [late] = rows("impression")
+    assert late["occurred_at"] < datetime.now(UTC) - timedelta(hours=2)
