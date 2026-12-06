@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import argparse
 import json
 import logging
@@ -73,7 +71,7 @@ def sync_events() -> int:
 
 def poll_once() -> dict[str, int]:
     events = sync_events()
-    indexed = index_changes()["indexed"]
+    indexed = index_changes()
     return {"processed": events + indexed, "events": events, "indexed": indexed}
 
 
