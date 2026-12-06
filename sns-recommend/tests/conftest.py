@@ -2,10 +2,10 @@ import os
 from datetime import UTC, datetime
 
 import pytest
-from redis import Redis
 
 from sns_recommend import seed
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
+from sns_recommend.feed import redis_client
 
 READER = 7
 POSTS = 240
@@ -22,7 +22,7 @@ def db(monkeypatch: pytest.MonkeyPatch) -> None:
     initialize()
     with connection() as conn:
         clear_tables(conn)
-    Redis.from_url(settings().redis_url).flushdb()
+    redis_client().flushdb()
     monkeypatch.setattr(seed, "POSTS", POSTS)
     seed.seed()
 
