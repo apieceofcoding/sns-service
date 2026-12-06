@@ -5,7 +5,6 @@ import pytest
 from redis import Redis
 
 from sns_recommend import seed
-from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 
 READER = 7
