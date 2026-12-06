@@ -59,7 +59,7 @@ def test_impression_and_click_are_copied() -> None:
 
 
 def drain_index() -> None:
-    while indexing.index_changes()["indexed"]:
+    while indexing.index_changes():
         pass
 
 
@@ -67,10 +67,10 @@ def test_only_new_or_edited_posts_are_embedded() -> None:
     drain_index()
     with source_connection() as conn:
         conn.execute("UPDATE posts SET like_count=like_count+1 WHERE id=1")
-    assert indexing.index_changes()["indexed"] == 0
+    assert indexing.index_changes() == 0
     with source_connection() as conn:
         conn.execute("UPDATE posts SET content='새 본문' WHERE id=1")
-    assert indexing.index_changes()["indexed"] == 1
+    assert indexing.index_changes() == 1
     with source_connection() as conn:
         conn.execute("UPDATE posts SET deleted_at=now() WHERE id=1")
     indexing.index_changes()
