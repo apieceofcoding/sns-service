@@ -23,18 +23,15 @@ def fresh_registry(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
 
 
-def trained(tmp_path, monkeypatch, users: int = 40) -> dict:
-    monkeypatch.setattr(trainer.settings(), "model_dir", str(tmp_path))
+def trained(monkeypatch, users: int = 40) -> dict:
     monkeypatch.setattr(trainer, "gate", lambda ndcg: (True, "accepted in this test"))
     simulator.simulate(users=users, sessions=6, hours=3)
     event_worker.drain()
     return trainer.retrain(force=True, epochs=2)
 
 
-def test_experiment_serves_each_group_its_model_and_promotes_the_winner(
-    tmp_path, monkeypatch
-) -> None:
-    first = trained(tmp_path, monkeypatch, users=20)
+def test_experiment_serves_each_group_its_model_and_promotes_the_winner(monkeypatch) -> None:
+    first = trained(monkeypatch, users=20)
     second = trainer.retrain(force=True, epochs=2)
     started = experiment.start("ab-test", min_impressions=1)
     assert (started["control_model"], started["treatment_model"]) == (
@@ -61,8 +58,8 @@ def test_experiment_serves_each_group_its_model_and_promotes_the_winner(
     assert generation.generate(READER)["model_version"] == second["version"]
 
 
-def test_pipeline_step_starts_an_experiment_for_a_new_candidate(tmp_path, monkeypatch) -> None:
-    trained(tmp_path, monkeypatch, users=20)
+def test_pipeline_step_starts_an_experiment_for_a_new_candidate(monkeypatch) -> None:
+    trained(monkeypatch, users=20)
     monkeypatch.setattr(trainer.settings(), "retrain_min_sessions", 0)
     candidate = trainer.step()
     current = experiment.running()
@@ -75,8 +72,8 @@ def test_pipeline_step_starts_an_experiment_for_a_new_candidate(tmp_path, monkey
     assert registry.newest_candidate()["id"] == candidate["version"]
 
 
-def test_report_counts_only_reactions_after_the_start(tmp_path, monkeypatch) -> None:
-    trained(tmp_path, monkeypatch, users=20)
+def test_report_counts_only_reactions_after_the_start(monkeypatch) -> None:
+    trained(monkeypatch, users=20)
     trainer.retrain(force=True, epochs=2)
     experiment.start("ab-time", min_impressions=1)
     with connection() as conn:

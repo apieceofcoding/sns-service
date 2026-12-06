@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from mlflow.exceptions import MlflowException
 
 from .embeddings import embedding_model

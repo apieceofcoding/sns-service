@@ -15,7 +15,6 @@ class Settings(BaseSettings):
     model_base_url: str = "http://localhost:11434/v1"
     embedding_model: str = "qwen3-embedding:0.6b"
     dimensions: int = 768
-    model_dir: str = "models"
     snapshot_ttl: int = 1800
     refresh_seconds: int = 300
     retrain_min_sessions: int = 200

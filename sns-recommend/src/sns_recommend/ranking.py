@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from datetime import UTC, datetime
 
 from .dataset import HISTORY, LABELS, POSITIVE, encode, history_before, post_features

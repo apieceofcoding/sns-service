@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from .experiment import assigned
 from .feed import publish
 from .profiles import build_user_vector
