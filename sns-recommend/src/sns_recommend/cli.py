@@ -1,99 +1,19 @@
 import argparse
+import importlib
 import json
-from datetime import UTC, datetime
+import pkgutil
 
-from .db import clear_tables, connection, initialize
-from .feed import redis_client
+from . import commands
 
 
 def main():
     parser = argparse.ArgumentParser(prog="sns-recommend")
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "seed", "rollback"):
-        commands.add_parser(name)
-    simulate = commands.add_parser("simulate", help="synthetic readers see posts and react")
-    simulate.add_argument("--users", type=int, default=300)
-    simulate.add_argument("--sessions", type=int, default=15)
-    simulate.add_argument("--hours", type=float, default=4)
-    simulate.add_argument(
-        "--shift", action="store_true", help="from now on readers favor fresh posts far more"
-    )
-    for name in ("profile", "candidates", "generate"):
-        commands.add_parser(name).add_argument("--user", type=int, default=7)
-    commands.add_parser("recall").add_argument("--hours", type=float, default=1)
-    commands.add_parser("train").add_argument("--epochs", type=int, default=40)
-    commands.add_parser("monitor").add_argument("--hours", type=float, default=1)
-    commands.add_parser("promote").add_argument("--version", type=int, required=True)
-    experiment = commands.add_parser("experiment")
-    experiment.add_argument("action", choices=["start", "run", "report", "stop"])
-    experiment.add_argument("--min-impressions", type=int, default=3000)
-    experiment.add_argument("--rounds", type=int, default=3)
-    experiment.add_argument("--users", type=int, default=300)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for info in pkgutil.iter_modules(commands.__path__):
+        command = importlib.import_module(f"{commands.__name__}.{info.name}")
+        sub = subparsers.add_parser(info.name, help=command.__doc__)
+        if hasattr(command, "add_arguments"):
+            command.add_arguments(sub)
+        sub.set_defaults(run=command.run)
     args = parser.parse_args()
-    print(json.dumps(run(args), ensure_ascii=False, default=str))
-
-
-def run(args):
-    if args.command == "init":
-        initialize()
-        return {"schema": "ready"}
-    if args.command == "seed":
-        from .seed import seed
-
-        initialize()
-        with connection() as conn:
-            clear_tables(conn)
-        redis_client().flushdb()
-        return seed()
-    if args.command == "simulate":
-        from .simulator import simulate
-
-        return simulate(args.users, args.sessions, args.hours, args.shift)
-    if args.command == "profile":
-        from .profiles import build_user_vector
-
-        vector = build_user_vector(args.user)
-        return {"user_id": args.user, "ready": vector is not None}
-    if args.command == "candidates":
-        from .profiles import build_user_vector
-        from .retrieval import retrieve_candidates
-
-        rows = retrieve_candidates(args.user, user_vector=build_user_vector(args.user))
-        keys = ("id", "author_id", "similarity", "sources")
-        return [{k: row[k] for k in keys} for row in rows]
-    if args.command == "recall":
-        from .retrieval import candidate_recall
-
-        return candidate_recall(args.hours)
-    if args.command == "train":
-        from .trainer import retrain
-
-        return retrain(force=True, epochs=args.epochs)
-    if args.command == "generate":
-        from .generation import generate
-
-        return generate(args.user)
-    if args.command == "rollback":
-        from .registry import rollback
-
-        return rollback()
-    if args.command == "monitor":
-        from .trainer import monitor
-
-        return monitor(args.hours)
-    if args.command == "promote":
-        from .registry import promote
-
-        return promote(args.version)
-    if args.command == "experiment":
-        from . import experiment
-
-        if args.action == "start":
-            name = f"exp-{datetime.now(UTC):%m%d-%H%M}"
-            return experiment.start(name, args.min_impressions)
-        if args.action == "run":
-            return experiment.simulate_feed(args.rounds, args.users)
-        if args.action == "stop":
-            return experiment.stop()
-        return experiment.report()
-    raise ValueError(args.command)
+    print(json.dumps(args.run(args), ensure_ascii=False, default=str))
