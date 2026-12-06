@@ -52,6 +52,8 @@ management:
         otlp:
           endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces"
           transport: http
+recommend:
+  feed-base-url: "${RECOMMEND_FEED_BASE_URL:http://localhost:8001}"
 logging:
   structured:
     format:
