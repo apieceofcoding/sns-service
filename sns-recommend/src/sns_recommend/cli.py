@@ -1,35 +1,19 @@
 import argparse
+import importlib
 import json
+import pkgutil
 
-from .db import clear_tables, connection, initialize
+from . import commands
 
 
 def main():
     parser = argparse.ArgumentParser(prog="sns-recommend")
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "seed"):
-        commands.add_parser(name)
-    simulate = commands.add_parser("simulate", help="synthetic readers see posts and react")
-    simulate.add_argument("--users", type=int, default=300)
-    simulate.add_argument("--sessions", type=int, default=15)
-    simulate.add_argument("--hours", type=float, default=4)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for info in pkgutil.iter_modules(commands.__path__):
+        command = importlib.import_module(f"{commands.__name__}.{info.name}")
+        sub = subparsers.add_parser(info.name, help=command.__doc__)
+        if hasattr(command, "add_arguments"):
+            command.add_arguments(sub)
+        sub.set_defaults(run=command.run)
     args = parser.parse_args()
-    print(json.dumps(run(args), ensure_ascii=False, default=str))
-
-
-def run(args):
-    if args.command == "init":
-        initialize()
-        return {"schema": "ready"}
-    if args.command == "seed":
-        from .seed import seed
-
-        initialize()
-        with connection() as conn:
-            clear_tables(conn)
-        return seed()
-    if args.command == "simulate":
-        from .simulator import simulate
-
-        return simulate(args.users, args.sessions, args.hours)
-    raise ValueError(args.command)
+    print(json.dumps(args.run(args), ensure_ascii=False, default=str))
