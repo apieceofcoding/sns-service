@@ -7,14 +7,25 @@ from sns_recommend import event_worker
 from sns_recommend.sync_cursor import next_position
 
 
-def test_nothing_changed_reports_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_nothing_changed_does_not_call_model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", lambda: 0)
-    assert event_worker.poll_once() == {"processed": 0, "events": 0}
+    monkeypatch.setattr(event_worker, "index_changes", lambda: {"indexed": 0})
+    assert event_worker.poll_once() == {"processed": 0, "events": 0, "indexed": 0}
 
 
 def test_drain_runs_until_nothing_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", Mock(side_effect=[1000, 5, 0]))
-    assert event_worker.drain() == {"processed": 1005, "events": 1005}
+    monkeypatch.setattr(event_worker, "index_changes", lambda: {"indexed": 0})
+    assert event_worker.drain() == {"processed": 1005, "events": 1005, "indexed": 0}
+
+
+def test_model_failure_keeps_recorded_actions(monkeypatch: pytest.MonkeyPatch) -> None:
+    sync = Mock(return_value=2)
+    monkeypatch.setattr(event_worker, "sync_events", sync)
+    monkeypatch.setattr(event_worker, "index_changes", Mock(side_effect=RuntimeError("offline")))
+    with pytest.raises(RuntimeError):
+        event_worker.poll_once()
+    sync.assert_called_once()
 
 
 def test_cursor_keeps_the_overlap_window() -> None:

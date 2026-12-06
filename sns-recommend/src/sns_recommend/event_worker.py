@@ -6,6 +6,7 @@ import logging
 import time
 
 from .db import connection, source_connection
+from .indexing import index_changes
 from .sync_cursor import load_position, next_position, save_position, settled_before
 
 logger = logging.getLogger(__name__)
@@ -72,11 +73,12 @@ def sync_events() -> int:
 
 def poll_once() -> dict[str, int]:
     events = sync_events()
-    return {"processed": events, "events": events}
+    indexed = index_changes()["indexed"]
+    return {"processed": events + indexed, "events": events, "indexed": indexed}
 
 
 def drain() -> dict[str, int]:
-    total = {"processed": 0, "events": 0}
+    total = {"processed": 0, "events": 0, "indexed": 0}
     while (result := poll_once())["processed"]:
         for key in total:
             total[key] += result[key]

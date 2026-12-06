@@ -10,6 +10,10 @@ READER = 7
 POSTS = 240
 
 
+def pytest_configure() -> None:
+    os.environ.setdefault("MODEL_MODE", "fixture")
+
+
 @pytest.fixture
 def db(monkeypatch: pytest.MonkeyPatch) -> None:
     if not os.environ.get("SNS_TEST_DISPOSABLE_DB"):
