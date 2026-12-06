@@ -5,6 +5,7 @@ import com.apiece.springboot_sns_sample.domain.post.PostRepository;
 import com.apiece.springboot_sns_sample.domain.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.List;
 
@@ -30,6 +31,15 @@ class RecommendFeedServiceTest {
         when(recommendFeedClient.get(7)).thenReturn(new RecommendFeedClient.Feed(false, List.of()));
         assertThat(recommendFeedService.get(7)).isEmpty();
         verifyNoInteractions(postRepository);
+    }
+
+    @Test
+    void latestPostsAreServedWhenRecommendApiIsDown() {
+        when(recommendFeedClient.get(7)).thenThrow(new ResourceAccessException("connection refused"));
+        Post latest = post(9);
+        when(postRepository.findTop30ByParentIdIsNullAndRepostIdIsNullAndDeletedAtIsNullOrderByCreatedAtDesc())
+                .thenReturn(List.of(latest));
+        assertThat(recommendFeedService.get(7)).containsExactly(latest);
     }
 
     private Post post(long id) {
