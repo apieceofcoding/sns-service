@@ -1,65 +1,19 @@
 import argparse
+import importlib
 import json
+import pkgutil
 
-from .db import clear_tables, connection, initialize
-from .feed import redis_client
+from . import commands
 
 
 def main():
     parser = argparse.ArgumentParser(prog="sns-recommend")
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "seed"):
-        commands.add_parser(name)
-    simulate = commands.add_parser("simulate", help="synthetic readers see posts and react")
-    simulate.add_argument("--users", type=int, default=300)
-    simulate.add_argument("--sessions", type=int, default=15)
-    simulate.add_argument("--hours", type=float, default=4)
-    for name in ("profile", "candidates", "generate"):
-        commands.add_parser(name).add_argument("--user", type=int, default=7)
-    commands.add_parser("recall").add_argument("--hours", type=float, default=1)
-    commands.add_parser("train").add_argument("--epochs", type=int, default=40)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for info in pkgutil.iter_modules(commands.__path__):
+        command = importlib.import_module(f"{commands.__name__}.{info.name}")
+        sub = subparsers.add_parser(info.name, help=command.__doc__)
+        if hasattr(command, "add_arguments"):
+            command.add_arguments(sub)
+        sub.set_defaults(run=command.run)
     args = parser.parse_args()
-    print(json.dumps(run(args), ensure_ascii=False, default=str))
-
-
-def run(args):
-    if args.command == "init":
-        initialize()
-        return {"schema": "ready"}
-    if args.command == "seed":
-        from .seed import seed
-
-        initialize()
-        with connection() as conn:
-            clear_tables(conn)
-        redis_client().flushdb()
-        return seed()
-    if args.command == "simulate":
-        from .simulator import simulate
-
-        return simulate(args.users, args.sessions, args.hours)
-    if args.command == "profile":
-        from .profiles import build_user_vector
-
-        vector = build_user_vector(args.user)
-        return {"user_id": args.user, "ready": vector is not None}
-    if args.command == "candidates":
-        from .profiles import build_user_vector
-        from .retrieval import retrieve_candidates
-
-        rows = retrieve_candidates(args.user, user_vector=build_user_vector(args.user))
-        keys = ("id", "author_id", "similarity", "sources")
-        return [{k: row[k] for k in keys} for row in rows]
-    if args.command == "recall":
-        from .retrieval import candidate_recall
-
-        return candidate_recall(args.hours)
-    if args.command == "train":
-        from .training import train
-
-        return train(args.epochs)
-    if args.command == "generate":
-        from .generation import generate
-
-        return generate(args.user)
-    raise ValueError(args.command)
+    print(json.dumps(args.run(args), ensure_ascii=False, default=str))
