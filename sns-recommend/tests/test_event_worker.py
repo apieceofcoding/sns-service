@@ -9,13 +9,13 @@ from sns_recommend.sync_cursor import next_position
 
 def test_nothing_changed_does_not_call_model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", lambda: 0)
-    monkeypatch.setattr(event_worker, "index_changes", lambda: {"indexed": 0})
+    monkeypatch.setattr(event_worker, "index_changes", lambda: 0)
     assert event_worker.poll_once() == {"processed": 0, "events": 0, "indexed": 0}
 
 
 def test_drain_runs_until_nothing_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", Mock(side_effect=[1000, 5, 0]))
-    monkeypatch.setattr(event_worker, "index_changes", lambda: {"indexed": 0})
+    monkeypatch.setattr(event_worker, "index_changes", lambda: 0)
     assert event_worker.drain() == {"processed": 1005, "events": 1005, "indexed": 0}
 
 
