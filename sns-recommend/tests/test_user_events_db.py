@@ -1,52 +1,14 @@
-import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from conftest import READER, add_like, rows
 
-from sns_recommend import (
-    event_worker,
-    indexing,
-    seed,
-    simulator,
-)
-from sns_recommend.db import connection, initialize, source_connection
+from sns_recommend import event_worker, indexing, simulator
+from sns_recommend.db import connection, source_connection
 from sns_recommend.sync_cursor import load_position
 
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("SNS_TEST_DISPOSABLE_DB"), reason="needs disposable databases"
-)
-READER = 7
-POSTS = 240
-
-
-def rows(action: str, user_id: int = READER) -> list[dict]:
-    with connection() as conn:
-        return conn.execute(
-            "SELECT * FROM user_events WHERE user_id=%s AND action=%s ORDER BY occurred_at",
-            (user_id, action),
-        ).fetchall()
-
-
-@pytest.fixture(autouse=True)
-def clean(monkeypatch: pytest.MonkeyPatch) -> None:
-    initialize()
-    with connection() as conn:
-        conn.execute("TRUNCATE user_events,post_embeddings,user_event_cursors")
-    with source_connection() as conn:
-        conn.execute("TRUNCATE post_actions,likes,posts,users RESTART IDENTITY")
-    monkeypatch.setattr(seed, "POSTS", POSTS)
-    seed.seed()
-
-
-def add_like(post_id: int = 1) -> int:
-    now = datetime.now(UTC)
-    with source_connection() as conn:
-        return conn.execute(
-            """INSERT INTO likes(user_id,post_id,created_at,modified_at)
-            VALUES (%s,%s,%s,%s) RETURNING id""",
-            (READER, post_id, now, now),
-        ).fetchone()["id"]
+pytestmark = pytest.mark.usefixtures("db")
 
 
 def test_like_is_copied_once_and_cancel_is_recorded() -> None:
