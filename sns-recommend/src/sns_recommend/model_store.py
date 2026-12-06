@@ -13,5 +13,5 @@ def serving_model(version: int | None = None) -> tuple[Ranker | None, int | None
         return None, None
     try:
         return model(row), row["id"]
-    except (OSError, RuntimeError, MlflowException):
+    except OSError, RuntimeError, MlflowException:
         return None, None
