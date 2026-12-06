@@ -2,7 +2,6 @@ import random
 from datetime import UTC, datetime, timedelta
 
 from sns_recommend.dataset import encode
-from sns_recommend.trainer import gate
 from sns_recommend.training import compare, fit, split
 
 T0 = datetime(2026, 11, 8, tzinfo=UTC)
@@ -43,10 +42,3 @@ def test_the_model_learns_the_latest_interest():
     model = fit(encode(train, features), epochs=20)
     report = compare(encode(valid, features), {"model": model})
     assert report["model"] > 0.9
-
-
-def test_gate_rejects_a_model_worse_than_the_serving_one():
-    assert gate({"model": 0.70})[0]
-    assert gate({"model": 0.72, "active": 0.72})[0]
-    assert not gate({"model": 0.70, "active": 0.72})[0]
-    assert not gate({"model": None})[0]

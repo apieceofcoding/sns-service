@@ -8,13 +8,13 @@ def candidates(*authors):
 
 
 def test_without_a_model_retrieval_order_is_kept(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(ranking, "serving_model", lambda: (None, None))
+    monkeypatch.setattr(ranking, "serving_model", lambda *_: (None, None))
     result = ranking.rank(7, candidates(1, 2, 3))
     assert result == {"ids": [1, 2, 3], "strategy": "embedding", "model_version": None}
 
 
 def test_without_post_features_the_model_is_not_claimed(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(ranking, "serving_model", lambda: (object(), 3))
+    monkeypatch.setattr(ranking, "serving_model", lambda *_: (object(), 3))
     monkeypatch.setattr(ranking, "recent_history", lambda user: [])
     monkeypatch.setattr(ranking, "post_features", lambda ids: {})
     assert ranking.rank(7, candidates(1, 2))["strategy"] == "embedding"

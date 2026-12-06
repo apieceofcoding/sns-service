@@ -1,15 +1,16 @@
 """fill the SNS DB with sample users and posts"""
 
-from ..db import clear_tables, connection, initialize, recommend_ddl
+from redis import Redis
+
+from ..config import settings
+from ..db import clear_tables, connection, initialize
 
 
 def run(args):
-    from ..feed import redis_client
     from ..seed import seed
 
     initialize()
-    if recommend_ddl():
-        with connection() as conn:
-            clear_tables(conn)
-    redis_client().flushdb()
+    with connection() as conn:
+        clear_tables(conn)
+    Redis.from_url(settings().redis_url).flushdb()
     return seed()
