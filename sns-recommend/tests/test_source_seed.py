@@ -5,14 +5,13 @@ import pytest
 from redis import Redis
 
 from sns_recommend.config import settings
-from sns_recommend.db import initialize, source_connection
+from sns_recommend.db import source_connection
 from sns_recommend.seed import AUTHORS, POSTS, USERNAMES, followees, post_fields, seed
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(os.getenv("COURSE_DB_TESTS") != "1", reason="requires an isolated SNS stack")
 def test_seed_replaces_all_sns_data_with_fresh_sample_data():
-    initialize()
     first = seed()
     with source_connection() as conn:
         conn.execute("INSERT INTO users(username,created_at,modified_at) VALUES ('me',now(),now())")
