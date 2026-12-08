@@ -1,5 +1,4 @@
 import math
-from pathlib import Path
 
 import torch
 from torch import nn
@@ -7,7 +6,7 @@ from torch import nn
 from .config import settings
 from .dataset import build_sessions, encode, load_events, post_features
 from .embeddings import embedding_model
-from .model import Ranker, save, score
+from .model import Ranker, score
 
 EPOCHS = 40
 VALID_RATIO = 0.25
@@ -64,8 +63,9 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
     return sessions, post_features(ids)
 
 
-def train(epochs: int, path: Path, others: dict[str, Ranker]) -> dict:
-    sessions, features = prepare()
+def train(
+    sessions: list[dict], features: dict[int, dict], epochs: int, others: dict[str, Ranker]
+) -> tuple[Ranker, dict]:
     train_sessions, valid_sessions = split(sessions[-settings().train_sessions :])
     model = fit(encode(train_sessions, features), epochs)
     report = {
@@ -74,5 +74,4 @@ def train(epochs: int, path: Path, others: dict[str, Ranker]) -> dict:
         "embedding_model": embedding_model(),
         "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **others}),
     }
-    save(model, path, report)
-    return report
+    return model, report
