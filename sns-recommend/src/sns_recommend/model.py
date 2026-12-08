@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import torch
 from torch import nn
 
@@ -54,15 +52,3 @@ def score(model: Ranker, batch: dict[str, torch.Tensor]) -> torch.Tensor:
     with torch.no_grad():
         return torch.sigmoid(model(batch)).sum(-1)
 
-
-def save(model: Ranker, path: Path, info: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"config": model.config, "state": model.state_dict(), "info": info}, path)
-
-
-def load(path: Path) -> tuple[Ranker, dict]:
-    data = torch.load(path, weights_only=True)
-    model = Ranker(**data["config"])
-    model.load_state_dict(data["state"])
-    model.eval()
-    return model, data["info"]

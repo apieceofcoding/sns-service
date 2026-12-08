@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from .feed import read_feed
 from .measurement import record_served
 
-app = FastAPI(title="SNS Recommend", version="0.1.0")
+app = FastAPI()
 logger = logging.getLogger(__name__)
 
 

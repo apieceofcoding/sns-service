@@ -1,13 +1,12 @@
 import logging
 from functools import lru_cache
-from pathlib import Path
 
 import mlflow
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
 from .config import settings
-from .model import Ranker, load
+from .model import Ranker
 
 logging.getLogger("mlflow").setLevel(logging.ERROR)
 MODEL = "ranker"
@@ -21,7 +20,7 @@ def client() -> MlflowClient:
     return MlflowClient()
 
 
-def log_run(path: Path, report: dict, accepted: bool) -> tuple[str, int | None]:
+def log_run(ranker: Ranker, report: dict, accepted: bool) -> tuple[str, int | None]:
     client()
     mlflow.set_experiment(MODEL)
     with mlflow.start_run() as run:
@@ -30,7 +29,7 @@ def log_run(path: Path, report: dict, accepted: bool) -> tuple[str, int | None]:
         scores = report["ndcg@10"].items()
         mlflow.log_metrics({f"ndcg_{k}": v for k, v in scores if v is not None})
         logged = mlflow.pytorch.log_model(
-            load(path)[0],
+            ranker,
             name="model",
             serialization_format="pickle",
             pip_requirements=["torch"],

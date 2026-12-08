@@ -30,7 +30,7 @@ def run_once() -> int:
         try:
             generate(user_id)
             generated += 1
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("User %s failed: %s", user_id, type(exc).__name__)
     return generated
 
@@ -42,6 +42,6 @@ def main() -> None:
             generated = run_once()
             if generated:
                 logger.info("generated=%s", generated)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Worker retry: %s", type(exc).__name__)
         time.sleep(INTERVAL_SECONDS)

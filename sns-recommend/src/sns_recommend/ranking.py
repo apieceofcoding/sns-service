@@ -5,6 +5,8 @@ from .db import connection
 from .model import score
 from .model_store import serving_model
 
+DECAY = 0.7
+
 
 def recent_history(user_id: int) -> list[tuple[int, str, datetime]]:
     with connection() as conn:
@@ -40,13 +42,13 @@ def rank(user_id: int, candidates: list[dict], version: int | None = None) -> di
     return {"ids": ids, "strategy": "model", "model_version": version}
 
 
-def diversify(candidates: list[dict], ids: list[int], decay: float = 0.7) -> list[int]:
+def diversify(candidates: list[dict], ids: list[int]) -> list[int]:
     author = {c["id"]: c["author_id"] for c in candidates}
     priority = {post_id: 1 / (rank + 1) for rank, post_id in enumerate(ids)}
     shown: dict[int, int] = {}
     result, remaining = [], list(ids)
     while remaining:
-        best = max(remaining, key=lambda i: priority[i] * decay ** shown.get(author[i], 0))
+        best = max(remaining, key=lambda i: priority[i] * DECAY ** shown.get(author[i], 0))
         result.append(best)
         remaining.remove(best)
         shown[author[best]] = shown.get(author[best], 0) + 1

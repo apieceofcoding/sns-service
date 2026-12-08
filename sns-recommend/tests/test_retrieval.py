@@ -12,7 +12,6 @@ def post(post_id, *, age_hours=24, likes=0):
     return {
         "id": post_id,
         "author_id": 1,
-        "body": f"post {post_id}",
         "likes": likes,
         "created_at": NOW - timedelta(hours=age_hours),
     }
@@ -20,7 +19,7 @@ def post(post_id, *, age_hours=24, likes=0):
 
 @pytest.fixture
 def candidates_from(monkeypatch):
-    def run(posts, similarities, *, user_vector=(1.0, 0.0), k=30):
+    def run(posts, similarities, *, user_vector=(1.0, 0.0), k=retrieval.K):
         rows = [
             {"post_id": post_id, "similarity": value} for post_id, value in similarities.items()
         ]
@@ -40,8 +39,9 @@ def candidates_from(monkeypatch):
         monkeypatch.setattr(retrieval, "connection", connection)
         monkeypatch.setattr(retrieval, "excluded_ids", lambda *_: set())
         monkeypatch.setattr(retrieval, "embedding_model", lambda: "test")
+        monkeypatch.setattr(retrieval, "K", k)
         vector = list(user_vector) if user_vector else None
-        return retrieval.retrieve_candidates(7, k=k, as_of=NOW, user_vector=vector)
+        return retrieval.retrieve_candidates(7, vector)
 
     return run
 

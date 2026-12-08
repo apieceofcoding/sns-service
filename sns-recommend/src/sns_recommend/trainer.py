@@ -2,15 +2,13 @@ import json
 import logging
 import time
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from . import experiment
 from .config import settings
 from .dataset import encode
 from .embeddings import embedding_model
 from .registry import active, challenge, last_run, log_run, model, newest_candidate, promote
-from .training import compare, prepare, train
+from .training import EPOCHS, compare, prepare, train
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +22,10 @@ def gate(ndcg: dict) -> tuple[bool, str]:
     return True, "no worse than the serving model"
 
 
-def retrain(force: bool = False, epochs: int = 40) -> dict:
+def retrain(force: bool = False, epochs: int = EPOCHS) -> dict:
     if experiment.running():
         return {"trained": False, "reason": "an experiment is running; stop it first"}
-    sessions = prepare()[0]
+    sessions, features = prepare()
     last = last_run()
     if last and not force:
         seen = datetime.fromisoformat(last["data_until"])
@@ -37,12 +35,10 @@ def retrain(force: bool = False, epochs: int = 40) -> dict:
     serving = active()
     comparable = serving and serving["embedding_model"] == embedding_model()
     others = {"active": model(serving)} if comparable else {}
-    with TemporaryDirectory() as folder:
-        path = Path(folder) / "ranker.pt"
-        report = train(epochs, path, others)
-        report["data_until"] = sessions[-1]["start"].isoformat()
-        accepted, reason = gate(report["ndcg@10"])
-        run_id, version = log_run(path, report, accepted)
+    trained, report = train(sessions, features, epochs, others)
+    report["data_until"] = sessions[-1]["start"].isoformat()
+    accepted, reason = gate(report["ndcg@10"])
+    run_id, version = log_run(trained, report, accepted)
     result = {"trained": True, "run": run_id, "promoted": False, "reason": reason, **report}
     if not accepted:
         return result
@@ -69,7 +65,7 @@ def step() -> dict:
     return result
 
 
-def monitor(hours: float = 1) -> dict:
+def monitor(hours: float) -> dict:
     serving = active()
     if serving is None:
         raise LookupError("no active model")
@@ -91,6 +87,6 @@ def main() -> None:
     while True:
         try:
             logger.info(json.dumps(step(), default=str))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Training failed: %s", exc)
         time.sleep(600)

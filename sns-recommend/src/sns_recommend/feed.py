@@ -17,8 +17,8 @@ def feed_key(user_id):
     return f"recommend:feed:{user_id}"
 
 
-def publish(user_id, ids, strategy, **meta):
-    payload = {"ids": ids, "strategy": strategy, **meta, "created_at": time.time()}
+def publish(user_id, ids, **meta):
+    payload = {"ids": ids, **meta, "created_at": time.time()}
     redis_client().set(feed_key(user_id), json.dumps(payload), ex=settings().snapshot_ttl)
 
 

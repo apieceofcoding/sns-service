@@ -1,5 +1,4 @@
 import math
-from pathlib import Path
 
 import torch
 from torch import nn
@@ -7,15 +6,19 @@ from torch import nn
 from .config import settings
 from .dataset import build_sessions, encode, load_events, post_features
 from .embeddings import embedding_model
-from .model import Ranker, save, score
+from .model import Ranker, score
+
+EPOCHS = 40
+VALID_RATIO = 0.25
+TOP_K = 10
 
 
-def split(sessions: list[dict], valid_ratio: float = 0.25) -> tuple[list[dict], list[dict]]:
-    cut = int(len(sessions) * (1 - valid_ratio))
+def split(sessions: list[dict]) -> tuple[list[dict], list[dict]]:
+    cut = int(len(sessions) * (1 - VALID_RATIO))
     return sessions[:cut], sessions[cut:]
 
 
-def fit(batch: dict[str, torch.Tensor], epochs: int = 40) -> Ranker:
+def fit(batch: dict[str, torch.Tensor], epochs: int) -> Ranker:
     torch.manual_seed(0)
     model = Ranker(dims=batch["table"].shape[1])
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
@@ -34,7 +37,7 @@ def fit(batch: dict[str, torch.Tensor], epochs: int = 40) -> Ranker:
     return model
 
 
-def ndcg(scores: torch.Tensor, batch: dict[str, torch.Tensor], k: int = 10) -> float | None:
+def ndcg(scores: torch.Tensor, batch: dict[str, torch.Tensor]) -> float | None:
     relevance = batch["labels"].sum(-1)
     values = []
     for row in range(len(scores)):
@@ -43,9 +46,9 @@ def ndcg(scores: torch.Tensor, batch: dict[str, torch.Tensor], k: int = 10) -> f
         if not any(rel):
             continue
         predicted = scores[row][shown].tolist()
-        order = sorted(range(len(rel)), key=lambda i: -predicted[i])[:k]
+        order = sorted(range(len(rel)), key=lambda i: -predicted[i])[:TOP_K]
         dcg = sum(rel[i] / math.log2(rank + 2) for rank, i in enumerate(order))
-        ideal = sum(r / math.log2(i + 2) for i, r in enumerate(sorted(rel, reverse=True)[:k]))
+        ideal = sum(r / math.log2(i + 2) for i, r in enumerate(sorted(rel, reverse=True)[:TOP_K]))
         values.append(dcg / ideal)
     return round(sum(values) / len(values), 4) if values else None
 
@@ -60,8 +63,9 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
     return sessions, post_features(ids)
 
 
-def train(epochs: int, path: Path, others: dict[str, Ranker]) -> dict:
-    sessions, features = prepare()
+def train(
+    sessions: list[dict], features: dict[int, dict], epochs: int, others: dict[str, Ranker]
+) -> tuple[Ranker, dict]:
     train_sessions, valid_sessions = split(sessions[-settings().train_sessions :])
     model = fit(encode(train_sessions, features), epochs)
     report = {
@@ -70,5 +74,4 @@ def train(epochs: int, path: Path, others: dict[str, Ranker]) -> dict:
         "embedding_model": embedding_model(),
         "ndcg@10": compare(encode(valid_sessions, features), {"model": model, **others}),
     }
-    save(model, path, report)
-    return report
+    return model, report
