@@ -1,15 +1,7 @@
 import math
 
 from .config import settings
-
-KEYWORDS = [
-    ["python", "fastapi", "postgresql", "백엔드", "데이터베이스"],
-    ["서울", "제주", "여행", "사진", "맛집"],
-    ["운동", "러닝", "건강", "근력", "훈련"],
-    ["llm", "ai", "모델", "프롬프트", "임베딩"],
-    ["영상", "브이로그", "촬영", "편집"],
-    ["식단", "단백질", "밀프렙", "닭가슴살"],
-]
+from .model_api import embed
 
 
 def normalize(vector):
@@ -19,21 +11,10 @@ def normalize(vector):
 
 def embedding_model():
     cfg = settings()
-    name = f"{cfg.embedding_model}:{cfg.dimensions}"
-    return "fixture:" + name if cfg.model_mode == "fixture" else name
-
-
-def fixture_vector(text):
-    value = text.lower()
-    v = [float(sum(word in value for word in group)) for group in KEYWORDS]
-    return normalize(v + [0.01] * (settings().dimensions - len(v)))
+    return f"{cfg.embedding_model}:{cfg.dimensions}"
 
 
 def embed_texts(texts):
-    if settings().model_mode == "fixture":
-        return [fixture_vector(text) for text in texts]
-    from .model_api import embed
-
     return [normalize(vector) for vector in embed(texts)]
 
 

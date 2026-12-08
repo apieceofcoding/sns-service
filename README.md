@@ -47,7 +47,6 @@ docker compose version
 uv --version
 node --version
 npm --version
-uv python install 3.15
 ```
 
 Java는 25, Docker는 서버 정보가 나오면 됩니다.
@@ -281,9 +280,7 @@ ollama pull qwen3-embedding:0.6b
 
 ```dotenv
 # 코드 기본값. 기존 .env가 있다면 맞춰주세요.
-MODEL_MODE=live
 MODEL_BASE_URL=http://localhost:11434/v1
-MODEL_API_KEY=ollama
 EMBEDDING_MODEL=qwen3-embedding:0.6b
 DIMENSIONS=768
 ```
