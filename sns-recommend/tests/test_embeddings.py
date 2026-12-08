@@ -1,7 +1,7 @@
-from sns_recommend.embeddings import embed_texts, normalize
+from sns_recommend.embeddings import embed_texts
 
 
-def test_fixture_vectors_preserve_topic_and_shape():
+def test_vectors_are_normalized_and_keep_topics():
     a, b, c = embed_texts(["Python 백엔드", "PostgreSQL FastAPI", "제주 여행"])
 
     def dot(x, y):
@@ -9,4 +9,4 @@ def test_fixture_vectors_preserve_topic_and_shape():
 
     assert len(a) == 768
     assert dot(a, b) > dot(a, c)
-    assert abs(sum(i * i for i in normalize(a)) - 1) < 1e-6
+    assert abs(dot(a, a) - 1) < 1e-6
