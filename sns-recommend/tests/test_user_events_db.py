@@ -27,13 +27,13 @@ def test_reply_and_repost_target_the_original_post() -> None:
     now = datetime.now(UTC)
     with source_connection() as conn:
         conn.execute(
-            """INSERT INTO posts(content,user_id,parent_id,created_at,modified_at)
-            VALUES ('답글',%s,2,%s,%s)""",
+            """INSERT INTO posts(content,user_id,parent_id,like_count,repost_count,reply_count,
+            view_count,created_at,modified_at) VALUES ('답글',%s,2,0,0,0,0,%s,%s)""",
             (READER, now, now),
         )
         conn.execute(
-            """INSERT INTO posts(content,user_id,repost_id,created_at,modified_at)
-            VALUES ('',%s,3,%s,%s)""",
+            """INSERT INTO posts(content,user_id,repost_id,like_count,repost_count,reply_count,
+            view_count,created_at,modified_at) VALUES ('',%s,3,0,0,0,0,%s,%s)""",
             (READER, now, now),
         )
     event_worker.sync_events()
@@ -89,7 +89,7 @@ def test_large_backlog_is_read_in_batches(monkeypatch: pytest.MonkeyPatch) -> No
     for post_id in (1, 2, 3, 4, 5):
         add_like(post_id)
     age_source_rows()
-    assert event_worker.sync_source(*event_worker.ACTION_SOURCES[0]) != []
+    assert event_worker.sync_source(*event_worker.ACTION_SOURCES[0]) == 2
     assert len(rows("like")) == 2
     while event_worker.sync_source(*event_worker.ACTION_SOURCES[0]):
         pass

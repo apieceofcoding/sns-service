@@ -9,12 +9,12 @@ from sns_recommend.sync_cursor import next_position
 
 def test_nothing_changed_reports_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", lambda: 0)
-    assert event_worker.poll_once() == {"processed": 0, "events": 0}
+    assert event_worker.poll_once() == {"events": 0}
 
 
 def test_drain_runs_until_nothing_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(event_worker, "sync_events", Mock(side_effect=[1000, 5, 0]))
-    assert event_worker.drain() == {"processed": 1005, "events": 1005}
+    assert event_worker.drain() == {"events": 1005}
 
 
 def test_cursor_keeps_the_overlap_window() -> None:

@@ -69,13 +69,12 @@ def sync_events() -> int:
 
 
 def poll_once() -> dict[str, int]:
-    events = sync_events()
-    return {"processed": events, "events": events}
+    return {"events": sync_events()}
 
 
 def drain() -> dict[str, int]:
-    total = {"processed": 0, "events": 0}
-    while (result := poll_once())["processed"]:
+    total = {"events": 0}
+    while (result := poll_once())["events"]:
         for key in total:
             total[key] += result[key]
     return total
@@ -84,9 +83,9 @@ def drain() -> dict[str, int]:
 def run_poller() -> None:
     while True:
         try:
-            if poll_once()["processed"]:
+            if poll_once()["events"]:
                 continue
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Event worker retry: %s", type(exc).__name__)
         time.sleep(3)
 
