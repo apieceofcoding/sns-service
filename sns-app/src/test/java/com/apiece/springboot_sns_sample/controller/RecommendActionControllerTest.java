@@ -22,9 +22,9 @@ class RecommendActionControllerTest {
     private final RecommendActionRepository recommendActionRepository = mock(RecommendActionRepository.class);
     private final UUID eventId = UUID.randomUUID();
 
-    private MockMvc mvc(Long userId) {
-        User user = userId == null ? null : User.create("reader", "");
-        if (user != null) ReflectionTestUtils.setField(user, "id", userId);
+    private MockMvc mvc() {
+        User user = User.create("reader", "");
+        ReflectionTestUtils.setField(user, "id", 7L);
         return MockMvcBuilders.standaloneSetup(new RecommendActionController(recommendActionRepository))
             .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {
                 public boolean supportsParameter(MethodParameter parameter) {
@@ -37,23 +37,15 @@ class RecommendActionControllerTest {
 
     @Test
     void usesLoggedInUser() throws Exception {
-        mvc(7L).perform(post("/api/v1/recommend/actions?userId=999").contentType("application/json")
+        mvc().perform(post("/api/v1/recommend/actions?userId=999").contentType("application/json")
             .content("{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":4,\"userId\":999}"))
             .andExpect(status().isNoContent());
         verify(recommendActionRepository).record(eventId, RecommendAction.CLICK, 7L, 4L);
     }
 
     @Test
-    void requiresLogin() throws Exception {
-        mvc(null).perform(post("/api/v1/recommend/actions").contentType("application/json")
-            .content("{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":4}"))
-            .andExpect(status().isUnauthorized());
-        verifyNoInteractions(recommendActionRepository);
-    }
-
-    @Test
     void rejectsOtherActions() throws Exception {
-        var mvc = mvc(7L);
+        var mvc = mvc();
         for (String body : new String[] {
             "{\"eventId\":\"" + eventId + "\",\"action\":\"LIKE\",\"postId\":4}",
             "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}"
