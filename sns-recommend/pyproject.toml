@@ -24,4 +24,3 @@ build-backend = "hatchling.build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: requires course PostgreSQL"]
