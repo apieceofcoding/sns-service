@@ -2,7 +2,7 @@
 
 
 def add_arguments(parser):
-    parser.add_argument("--user", type=int, default=7)
+    parser.add_argument("--user", type=int, required=True)
 
 
 def run(args):
