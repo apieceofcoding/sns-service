@@ -8,5 +8,5 @@ def generate(user_id: int) -> dict:
     candidates = retrieve_candidates(user_id, user_vector=build_user_vector(user_id))
     ranked = rank(user_id, candidates)
     ranked["ids"] = diversify(candidates, ranked["ids"])
-    publish(user_id, **ranked)
+    publish(user_id, ranked["ids"])
     return {"user_id": user_id, **ranked}

@@ -88,7 +88,7 @@ def run_poller() -> None:
         try:
             if poll_once()["processed"]:
                 continue
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Event worker retry: %s", type(exc).__name__)
         time.sleep(3)
 

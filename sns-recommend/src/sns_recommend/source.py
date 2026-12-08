@@ -25,13 +25,13 @@ def post_bodies(post_ids):
     return {r["id"]: r["content"] for r in rows}
 
 
-def recent_posts(user_id, reference, hours=48):
+def recent_posts(user_id, reference):
     with source_connection() as conn:
         return conn.execute(
-            f"""SELECT id,user_id AS author_id,content AS body,like_count AS likes,
+            f"""SELECT id,user_id AS author_id,like_count AS likes,
             created_at AT TIME ZONE 'UTC' AS created_at FROM posts
             WHERE {VISIBLE} AND user_id<>%s AND created_at<=%s AND created_at>=%s""",
-            (user_id, reference, reference - timedelta(hours=hours)),
+            (user_id, reference, reference - timedelta(hours=48)),
         ).fetchall()
 
 

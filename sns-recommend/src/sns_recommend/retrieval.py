@@ -6,9 +6,11 @@ from .embeddings import embedding_model, vector_sql
 from .events import excluded_ids
 from .profiles import build_user_vector
 
+K = 30
 
-def retrieve_candidates(user_id, k=30, as_of=None, *, user_vector=None):
-    return merge_candidates(candidate_pool(user_id, as_of or datetime.now(UTC), user_vector), k)
+
+def retrieve_candidates(user_id, user_vector):
+    return merge_candidates(candidate_pool(user_id, datetime.now(UTC), user_vector), K)
 
 
 def candidate_pool(user_id, reference, user_vector, seen_before=None):
@@ -26,7 +28,7 @@ def candidate_pool(user_id, reference, user_vector, seen_before=None):
     return [{**p, "similarity": similarity.get(p["id"])} for p in posts if p["id"] not in excluded]
 
 
-def candidate_recall(hours: float = 1, k: int = 30) -> dict:
+def candidate_recall(hours: float) -> dict:
     as_of = datetime.now(UTC) - timedelta(hours=hours)
     with connection() as conn:
         reacted = conn.execute(
@@ -45,26 +47,26 @@ def candidate_recall(hours: float = 1, k: int = 30) -> dict:
             continue
         semantic = [r for r in rows if r["similarity"] is not None]
         chosen = {
-            "candidates": merge_candidates(rows, k),
-            "embedding": sorted(semantic, key=lambda r: r["similarity"], reverse=True)[:k],
-            "latest": sorted(rows, key=lambda r: r["created_at"], reverse=True)[:k],
-            "popular": sorted(rows, key=lambda r: r["likes"], reverse=True)[:k],
+            "candidates": merge_candidates(rows, K),
+            "embedding": sorted(semantic, key=lambda r: r["similarity"], reverse=True)[:K],
+            "latest": sorted(rows, key=lambda r: r["created_at"], reverse=True)[:K],
+            "popular": sorted(rows, key=lambda r: r["likes"], reverse=True)[:K],
         }
         for name, group in chosen.items():
             hits[name] += len(wanted & {r["id"] for r in group})
-        hits["random"] += len(wanted) * min(k, len(rows)) / len(rows)
+        hits["random"] += len(wanted) * min(K, len(rows)) / len(rows)
         targets += len(wanted)
     return {
         "as_of": as_of,
         "users": len(reacted),
         "targets": targets,
-        f"recall@{k}": {
+        f"recall@{K}": {
             name: round(h / targets, 3) if targets else None for name, h in hits.items()
         },
     }
 
 
-def merge_candidates(rows, k=30):
+def merge_candidates(rows, k):
     semantic = sorted(
         [r for r in rows if r["similarity"] is not None],
         key=lambda r: (r["similarity"], r["id"]),

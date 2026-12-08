@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from .feed import read_feed
 
-app = FastAPI(title="SNS Recommend", version="0.1.0")
+app = FastAPI()
 
 
 @app.get("/internal/feeds/{user_id}")

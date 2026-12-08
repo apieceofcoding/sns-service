@@ -64,5 +64,4 @@ def load(path: Path) -> tuple[Ranker, dict]:
     data = torch.load(path, weights_only=True)
     model = Ranker(**data["config"])
     model.load_state_dict(data["state"])
-    model.eval()
     return model, data["info"]
