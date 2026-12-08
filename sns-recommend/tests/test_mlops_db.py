@@ -1,23 +1,9 @@
-from uuid import uuid4
-
 import pytest
-from conftest import READER
+from conftest import READER, trained
 
 from sns_recommend import event_worker, generation, registry, simulator, trainer
 
-pytestmark = pytest.mark.usefixtures("db")
-
-
-@pytest.fixture(autouse=True)
-def fresh_registry(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
-
-
-def trained(monkeypatch, users: int = 40) -> dict:
-    monkeypatch.setattr(trainer, "gate", lambda ndcg: (True, "accepted in this test"))
-    simulator.simulate(users=users, sessions=6, hours=3)
-    event_worker.drain()
-    return trainer.retrain(force=True, epochs=2)
+pytestmark = pytest.mark.usefixtures("db", "fresh_registry")
 
 
 def test_first_model_serves_and_later_ones_wait_for_an_experiment(monkeypatch) -> None:

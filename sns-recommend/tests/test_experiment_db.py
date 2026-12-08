@@ -1,37 +1,14 @@
-from uuid import uuid4
-
 import pytest
-from conftest import POSTS, READER
+from conftest import POSTS, READER, trained
 
-from sns_recommend import (
-    event_worker,
-    experiment,
-    feed_simulator,
-    generation,
-    measurement,
-    registry,
-    simulator,
-    trainer,
-)
+from sns_recommend import experiment, feed_simulator, generation, measurement, registry, trainer
 from sns_recommend.db import connection
 
-pytestmark = pytest.mark.usefixtures("db")
-
-
-@pytest.fixture(autouse=True)
-def fresh_registry(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
-
-
-def trained(monkeypatch, users: int = 40) -> dict:
-    monkeypatch.setattr(trainer, "gate", lambda ndcg: (True, "accepted in this test"))
-    simulator.simulate(users=users, sessions=6, hours=3)
-    event_worker.drain()
-    return trainer.retrain(force=True, epochs=2)
+pytestmark = pytest.mark.usefixtures("db", "fresh_registry")
 
 
 def test_experiment_serves_each_group_its_model_and_promotes_the_winner(monkeypatch) -> None:
-    first = trained(monkeypatch, users=20)
+    first = trained(monkeypatch)
     second = trainer.retrain(force=True, epochs=2)
     started = experiment.start("ab-test", min_impressions=1)
     assert (started["control_model"], started["treatment_model"]) == (
@@ -59,7 +36,7 @@ def test_experiment_serves_each_group_its_model_and_promotes_the_winner(monkeypa
 
 
 def test_pipeline_step_starts_an_experiment_for_a_new_candidate(monkeypatch) -> None:
-    trained(monkeypatch, users=20)
+    trained(monkeypatch)
     monkeypatch.setattr(trainer.settings(), "retrain_min_sessions", 0)
     candidate = trainer.step()
     current = experiment.running()
@@ -73,7 +50,7 @@ def test_pipeline_step_starts_an_experiment_for_a_new_candidate(monkeypatch) -> 
 
 
 def test_report_counts_only_reactions_after_the_start(monkeypatch) -> None:
-    trained(monkeypatch, users=20)
+    trained(monkeypatch)
     trainer.retrain(force=True, epochs=2)
     experiment.start("ab-time", min_impressions=1)
     with connection() as conn:

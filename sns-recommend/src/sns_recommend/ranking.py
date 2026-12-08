@@ -19,7 +19,7 @@ def recent_history(user_id: int) -> list[tuple[int, str, datetime]]:
     return history_before(list(reversed(rows)), datetime.now(UTC))
 
 
-def rank(user_id: int, candidates: list[dict], version: int | None = None) -> dict:
+def rank(user_id: int, candidates: list[dict], version: int | None) -> dict:
     retrieval_order = [c["id"] for c in candidates]
     model, version = serving_model(version)
     fallback = {"ids": retrieval_order, "strategy": "embedding", "model_version": None}

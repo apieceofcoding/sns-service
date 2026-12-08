@@ -1,9 +1,10 @@
 import os
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 
-from sns_recommend import embeddings, seed
+from sns_recommend import embeddings, event_worker, registry, seed, simulator, trainer
 from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 from sns_recommend.feed import redis_client
@@ -61,3 +62,15 @@ def add_like(post_id: int = 1) -> int:
             VALUES (%s,%s,%s,%s) RETURNING id""",
             (READER, post_id, now, now),
         ).fetchone()["id"]
+
+
+@pytest.fixture
+def fresh_registry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(registry, "MODEL", f"ranker-{uuid4().hex[:8]}")
+
+
+def trained(monkeypatch: pytest.MonkeyPatch) -> dict:
+    monkeypatch.setattr(trainer, "gate", lambda ndcg: (True, "accepted in this test"))
+    simulator.simulate(users=20, sessions=6, hours=3)
+    event_worker.drain()
+    return trainer.retrain(force=True, epochs=2)
