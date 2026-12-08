@@ -3,16 +3,34 @@ from datetime import UTC, datetime
 
 import pytest
 
-from sns_recommend import seed
+from sns_recommend import embeddings, seed
+from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 from sns_recommend.feed import redis_client
 
 READER = 7
 POSTS = 240
+TOPICS = [
+    ["python", "fastapi", "postgresql", "백엔드", "데이터베이스"],
+    ["서울", "제주", "여행", "사진", "맛집"],
+    ["운동", "러닝", "건강", "근력", "훈련"],
+    ["llm", "ai", "모델", "프롬프트", "임베딩"],
+    ["영상", "브이로그", "촬영", "편집"],
+    ["식단", "단백질", "밀프렙", "닭가슴살"],
+]
 
 
-def pytest_configure() -> None:
-    os.environ.setdefault("MODEL_MODE", "fixture")
+def fake_embed(texts: list[str]) -> list[list[float]]:
+    vectors = []
+    for text in texts:
+        counts = [float(sum(word in text.lower() for word in topic)) for topic in TOPICS]
+        vectors.append(counts + [0.01] * (settings().dimensions - len(counts)))
+    return vectors
+
+
+@pytest.fixture(autouse=True)
+def no_model_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embeddings, "embed", fake_embed)
 
 
 @pytest.fixture
