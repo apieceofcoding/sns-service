@@ -9,8 +9,9 @@ from sns_recommend.db import source_connection
 from sns_recommend.seed import AUTHORS, POSTS, USERNAMES, followees, post_fields, seed
 
 
-@pytest.mark.integration
-@pytest.mark.skipif(os.getenv("COURSE_DB_TESTS") != "1", reason="requires an isolated SNS stack")
+@pytest.mark.skipif(
+    not os.environ.get("SNS_TEST_DISPOSABLE_DB"), reason="needs disposable databases"
+)
 def test_seed_replaces_all_sns_data_with_fresh_sample_data():
     first = seed()
     with source_connection() as conn:
