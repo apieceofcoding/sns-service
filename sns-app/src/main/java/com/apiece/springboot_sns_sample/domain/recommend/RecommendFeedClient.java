@@ -1,6 +1,5 @@
 package com.apiece.springboot_sns_sample.domain.recommend;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -26,7 +25,6 @@ public class RecommendFeedClient {
         return restClient.get().uri("/internal/feeds/{userId}", userId).retrieve().body(Feed.class);
     }
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public record Feed(boolean ready, @JsonProperty("post_ids") List<Long> postIds) {
     }
 }
