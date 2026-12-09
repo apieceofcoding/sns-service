@@ -27,7 +27,7 @@ import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import java.util.List;
 
 @Configuration
-@EnableRedisIndexedHttpSession(maxInactiveIntervalInSeconds = 1800)
+@EnableRedisIndexedHttpSession(maxInactiveIntervalInSeconds = 60 * 60 * 24 * 30)
 public class SecurityConfig implements BeanClassLoaderAware {
 
     private ClassLoader classLoader;
