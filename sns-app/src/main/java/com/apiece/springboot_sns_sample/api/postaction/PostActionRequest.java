@@ -1,7 +1,6 @@
 package com.apiece.springboot_sns_sample.api.postaction;
 
-import com.apiece.springboot_sns_sample.domain.postaction.PostAction;
-import java.util.UUID;
+import com.apiece.springboot_sns_sample.domain.postaction.PostActionType;
 
-public record PostActionRequest(UUID eventId, PostAction action, Long postId) {
+public record PostActionRequest(PostActionType action, Long postId) {
 }

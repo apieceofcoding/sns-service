@@ -1,8 +1,8 @@
 package com.apiece.springboot_sns_sample.api;
 
 import com.apiece.springboot_sns_sample.config.auth.AuthUser;
-import com.apiece.springboot_sns_sample.domain.postaction.PostAction;
-import com.apiece.springboot_sns_sample.domain.postaction.PostActionRepository;
+import com.apiece.springboot_sns_sample.domain.postaction.PostActionService;
+import com.apiece.springboot_sns_sample.domain.postaction.PostActionType;
 import com.apiece.springboot_sns_sample.domain.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
@@ -13,19 +13,17 @@ import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
-import java.util.UUID;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PostActionControllerTest {
-    private final PostActionRepository postActionRepository = mock(PostActionRepository.class);
-    private final UUID eventId = UUID.randomUUID();
+    private final PostActionService postActionService = mock(PostActionService.class);
 
     private MockMvc mvc() {
         User user = User.create("reader", "");
         ReflectionTestUtils.setField(user, "id", 7L);
-        return MockMvcBuilders.standaloneSetup(new PostActionController(postActionRepository))
+        return MockMvcBuilders.standaloneSetup(new PostActionController(postActionService))
             .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {
                 public boolean supportsParameter(MethodParameter parameter) {
                     return parameter.hasParameterAnnotation(AuthUser.class);
@@ -38,19 +36,19 @@ class PostActionControllerTest {
     @Test
     void usesLoggedInUser() throws Exception {
         mvc().perform(post("/api/v1/post_actions?userId=999").contentType("application/json")
-            .content("{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":4,\"userId\":999}"))
+            .content("{\"action\":\"CLICK\",\"postId\":4,\"userId\":999}"))
             .andExpect(status().isNoContent());
-        verify(postActionRepository).record(eventId, PostAction.CLICK, 7L, 4L);
+        verify(postActionService).record(7L, 4L, PostActionType.CLICK);
     }
 
     @Test
     void rejectsOtherActions() throws Exception {
         var mvc = mvc();
         for (String body : new String[] {
-            "{\"eventId\":\"" + eventId + "\",\"action\":\"LIKE\",\"postId\":4}",
-            "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}"
+            "{\"action\":\"LIKE\",\"postId\":4}",
+            "{\"action\":\"click\",\"postId\":4}"
         }) mvc.perform(post("/api/v1/post_actions").contentType("application/json").content(body))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(postActionRepository);
+        verifyNoInteractions(postActionService);
     }
 }

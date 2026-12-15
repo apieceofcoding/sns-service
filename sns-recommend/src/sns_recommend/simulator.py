@@ -1,7 +1,6 @@
 import math
 from datetime import UTC, datetime, timedelta
 from random import Random
-from uuid import uuid4
 
 from .db import source_connection
 from .seed import AUTHORS, READERS, TOPICS, advance_identity, topic_of
@@ -41,9 +40,9 @@ def visit(rnd, user_id, posts, at, weights, mood, hourly_cost, rows) -> None:
         topic = topic_of(post["user_id"])
         aging = hourly_cost * (at - post["created_at"]).total_seconds() / 3600
         click, like = react(rnd, weights[topic], topic == mood, aging)
-        impressions.append((uuid4(), user_id, post["id"], "impression", at))
+        impressions.append((user_id, post["id"], "impression", at))
         if click:
-            actions.append((uuid4(), user_id, post["id"], "click", at + timedelta(seconds=5)))
+            actions.append((user_id, post["id"], "click", at + timedelta(seconds=5)))
         if like:
             likes.append((user_id, post["id"], at + timedelta(seconds=20), datetime.now(UTC)))
 
@@ -60,7 +59,7 @@ def visible_posts() -> list[dict]:
 def write(impressions: list, actions: list, likes: list) -> None:
     with source_connection() as conn:
         with conn.cursor().copy(
-            "COPY post_actions(event_id,user_id,post_id,action,created_at) FROM STDIN"
+            "COPY post_actions(user_id,post_id,action,created_at) FROM STDIN"
         ) as copy:
             for row in impressions + actions:
                 copy.write_row(row)
