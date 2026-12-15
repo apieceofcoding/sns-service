@@ -2,7 +2,7 @@ package com.apiece.springboot_sns_sample.controller;
 
 import com.apiece.springboot_sns_sample.config.auth.AuthUser;
 import com.apiece.springboot_sns_sample.controller.dto.PostActionRequest;
-import com.apiece.springboot_sns_sample.domain.recommend.PostActionRepository;
+import com.apiece.springboot_sns_sample.domain.postaction.PostActionRepository;
 import com.apiece.springboot_sns_sample.domain.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
