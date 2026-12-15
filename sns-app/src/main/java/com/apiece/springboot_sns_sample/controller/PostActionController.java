@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PostActionController {
     private final PostActionRepository postActionRepository;
 
-    @PostMapping("/api/v1/recommend/actions")
+    @PostMapping("/api/v1/post_actions")
     public ResponseEntity<Void> create(@AuthUser User user, @RequestBody PostActionRequest request) {
         postActionRepository.record(request.eventId(), request.action(), user.getId(), request.postId());
         return ResponseEntity.noContent().build();
