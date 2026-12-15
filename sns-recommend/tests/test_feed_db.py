@@ -31,7 +31,7 @@ def test_cancelled_like_leaves_the_user_vector() -> None:
 def test_shown_post_is_excluded() -> None:
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'IMPRESSION')",
             (READER,),
         )
     event_worker.sync_events()
@@ -43,7 +43,7 @@ def test_worker_rebuilds_lists_only_for_active_users_without_a_fresh_list() -> N
     assert worker.due_users() == []
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'IMPRESSION')",
             (READER,),
         )
     event_worker.sync_events()
