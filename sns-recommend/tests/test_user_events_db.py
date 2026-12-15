@@ -43,14 +43,14 @@ def test_reply_and_repost_target_the_original_post() -> None:
 def test_impression_and_click_are_copied() -> None:
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'IMPRESSION')",
             (READER,),
         )
     event_worker.sync_events()
     assert [r["post_id"] for r in rows("impression")] == [5]
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,6,'click')",
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,6,'CLICK')",
             (READER,),
         )
     event_worker.sync_events()
@@ -121,7 +121,7 @@ def test_simulated_readers_become_events_once() -> None:
     assert result["readers"] == len(simulator.READERS) + 5 and result["impressions"] > 0
     with source_connection() as conn:
         shown = conn.execute(
-            "SELECT count(*) AS n FROM post_actions WHERE action='impression'"
+            "SELECT count(*) AS n FROM post_actions WHERE action='IMPRESSION'"
         ).fetchone()["n"]
     assert shown == result["impressions"]
     event_worker.drain()
@@ -138,7 +138,7 @@ def test_late_event_keeps_its_time_and_is_still_copied() -> None:
     with source_connection() as conn:
         conn.execute(
             """INSERT INTO post_actions(user_id,post_id,action,created_at)
-            VALUES (%s,5,'impression',now()-interval '3 hours')""",
+            VALUES (%s,5,'IMPRESSION',now()-interval '3 hours')""",
             (READER,),
         )
     event_worker.sync_events()
