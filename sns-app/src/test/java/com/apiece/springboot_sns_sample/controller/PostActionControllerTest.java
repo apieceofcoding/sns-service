@@ -37,7 +37,7 @@ class PostActionControllerTest {
 
     @Test
     void usesLoggedInUser() throws Exception {
-        mvc().perform(post("/api/v1/recommend/actions?userId=999").contentType("application/json")
+        mvc().perform(post("/api/v1/post_actions?userId=999").contentType("application/json")
             .content("{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":4,\"userId\":999}"))
             .andExpect(status().isNoContent());
         verify(postActionRepository).record(eventId, PostAction.CLICK, 7L, 4L);
@@ -49,7 +49,7 @@ class PostActionControllerTest {
         for (String body : new String[] {
             "{\"eventId\":\"" + eventId + "\",\"action\":\"LIKE\",\"postId\":4}",
             "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}"
-        }) mvc.perform(post("/api/v1/recommend/actions").contentType("application/json").content(body))
+        }) mvc.perform(post("/api/v1/post_actions").contentType("application/json").content(body))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(postActionRepository);
     }
