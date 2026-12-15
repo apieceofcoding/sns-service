@@ -11,8 +11,8 @@ Standard rules for Spring Boot REST API development in this project.
 
 ```
 com.apiece.springboot_sns_sample
-├── controller/              # REST API controllers
-│   └── dto/                 # Request/Response DTOs
+├── api/                     # REST API controllers (XxxController.java)
+│   └── user/                # Request/Response DTOs of the user API
 ├── domain/                  # Domain packages
 │   └── user/                # User domain
 │       ├── User.java        # Entity
@@ -38,7 +38,7 @@ com.apiece.springboot_sns_sample
 
 ## DTO
 
-- Only controller DTOs go in `controller/dto` package
+- Controller DTOs go in `api/{domainName}/` (e.g. `api/user/UserResponse.java`)
 - Use Java `record`
 - Request: `toEntity()` method
 - Response: `from(Entity)` static factory
