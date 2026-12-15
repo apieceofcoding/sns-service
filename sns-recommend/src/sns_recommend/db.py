@@ -24,9 +24,6 @@ def source_connection():
 
 def initialize():
     root = Path(__file__).resolve().parents[2]
-    with source_connection() as conn:
-        for path in sorted((root / "sql/source").glob("*.sql")):
-            conn.execute(path.read_text())
     with connection() as conn:
         for path in sorted((root / "sql").glob("*.sql")):
             conn.execute(path.read_text())
