@@ -1,8 +1,8 @@
 package com.apiece.springboot_sns_sample.controller;
 
 import com.apiece.springboot_sns_sample.config.auth.AuthUser;
-import com.apiece.springboot_sns_sample.domain.recommend.RecommendAction;
-import com.apiece.springboot_sns_sample.domain.recommend.RecommendActionRepository;
+import com.apiece.springboot_sns_sample.domain.recommend.PostAction;
+import com.apiece.springboot_sns_sample.domain.recommend.PostActionRepository;
 import com.apiece.springboot_sns_sample.domain.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
@@ -18,14 +18,14 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class RecommendActionControllerTest {
-    private final RecommendActionRepository recommendActionRepository = mock(RecommendActionRepository.class);
+class PostActionControllerTest {
+    private final PostActionRepository postActionRepository = mock(PostActionRepository.class);
     private final UUID eventId = UUID.randomUUID();
 
     private MockMvc mvc() {
         User user = User.create("reader", "");
         ReflectionTestUtils.setField(user, "id", 7L);
-        return MockMvcBuilders.standaloneSetup(new RecommendActionController(recommendActionRepository))
+        return MockMvcBuilders.standaloneSetup(new PostActionController(postActionRepository))
             .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {
                 public boolean supportsParameter(MethodParameter parameter) {
                     return parameter.hasParameterAnnotation(AuthUser.class);
@@ -40,7 +40,7 @@ class RecommendActionControllerTest {
         mvc().perform(post("/api/v1/recommend/actions?userId=999").contentType("application/json")
             .content("{\"eventId\":\"" + eventId + "\",\"action\":\"CLICK\",\"postId\":4,\"userId\":999}"))
             .andExpect(status().isNoContent());
-        verify(recommendActionRepository).record(eventId, RecommendAction.CLICK, 7L, 4L);
+        verify(postActionRepository).record(eventId, PostAction.CLICK, 7L, 4L);
     }
 
     @Test
@@ -51,6 +51,6 @@ class RecommendActionControllerTest {
             "{\"eventId\":\"" + eventId + "\",\"action\":\"click\",\"postId\":4}"
         }) mvc.perform(post("/api/v1/recommend/actions").contentType("application/json").content(body))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(recommendActionRepository);
+        verifyNoInteractions(postActionRepository);
     }
 }
