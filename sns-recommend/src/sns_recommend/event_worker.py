@@ -29,10 +29,10 @@ ACTION_SOURCES = (
     ),
     (
         "post_actions",
-        """SELECT action,user_id,post_id,
-        created_at AS occurred_at,NULL::timestamptz AS deleted_at,
-        recorded_at AS changed_at,id AS source_id
-        FROM post_actions WHERE (recorded_at,id)>(%s::timestamptz,%s::bigint)
+        """SELECT lower(action) AS action,user_id,post_id,
+        created_at AT TIME ZONE 'UTC' AS occurred_at,NULL::timestamptz AS deleted_at,
+        recorded_at AT TIME ZONE 'UTC' AS changed_at,id AS source_id
+        FROM post_actions WHERE (recorded_at,id)>(%s::timestamp,%s::bigint)
         ORDER BY recorded_at,id LIMIT %s""",
     ),
 )
