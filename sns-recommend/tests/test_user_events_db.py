@@ -43,14 +43,14 @@ def test_reply_and_repost_target_the_original_post() -> None:
 def test_impression_and_click_are_copied() -> None:
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'IMPRESSION')",
+            "INSERT INTO post_actions(user_id,post_id,action,created_at,recorded_at) VALUES (%s,5,'IMPRESSION',now(),now())",
             (READER,),
         )
     event_worker.sync_events()
     assert [r["post_id"] for r in rows("impression")] == [5]
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,6,'CLICK')",
+            "INSERT INTO post_actions(user_id,post_id,action,created_at,recorded_at) VALUES (%s,6,'CLICK',now(),now())",
             (READER,),
         )
     event_worker.sync_events()
@@ -137,8 +137,8 @@ def test_late_event_keeps_its_time_and_is_still_copied() -> None:
     event_worker.drain()
     with source_connection() as conn:
         conn.execute(
-            """INSERT INTO post_actions(user_id,post_id,action,created_at)
-            VALUES (%s,5,'IMPRESSION',now()-interval '3 hours')""",
+            """INSERT INTO post_actions(user_id,post_id,action,created_at,recorded_at)
+            VALUES (%s,5,'IMPRESSION',now()-interval '3 hours',now())""",
             (READER,),
         )
     event_worker.sync_events()
