@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(
@@ -25,20 +25,21 @@ public class PostAction {
     @Column(name = "post_id", nullable = false)
     private Long postId;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String action;
+    private PostActionType action;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamptz default now()")
-    private Instant createdAt;
+    @Column(name = "created_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamp(6) default (now() at time zone 'UTC')")
+    private LocalDateTime createdAt;
 
-    @Column(name = "recorded_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamptz default now()")
-    private Instant recordedAt;
+    @Column(name = "recorded_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamp(6) default (now() at time zone 'UTC')")
+    private LocalDateTime recordedAt;
 
-    public static PostAction create(Long userId, Long postId, PostActionType type) {
+    public static PostAction create(Long userId, Long postId, PostActionType action) {
         PostAction postAction = new PostAction();
         postAction.userId = userId;
         postAction.postId = postId;
-        postAction.action = type.name().toLowerCase();
+        postAction.action = action;
         return postAction;
     }
 }

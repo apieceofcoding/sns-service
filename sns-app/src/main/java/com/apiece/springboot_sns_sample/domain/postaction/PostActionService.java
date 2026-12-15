@@ -12,12 +12,12 @@ public class PostActionService {
     private final PostActionRepository postActionRepository;
     private final PostRepository postRepository;
 
-    public void record(Long userId, Long postId, PostActionType type) {
+    public void record(Long userId, Long postId, PostActionType action) {
         if (postRepository.findByIdAndDeletedAtIsNull(postId).isEmpty()) {
             return;
         }
         try {
-            postActionRepository.save(PostAction.create(userId, postId, type));
+            postActionRepository.save(PostAction.create(userId, postId, action));
         } catch (DataIntegrityViolationException alreadyRecorded) {
         }
     }
