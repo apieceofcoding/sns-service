@@ -1,4 +1,4 @@
-package com.apiece.springboot_sns_sample.controller;
+package com.apiece.springboot_sns_sample.api;
 
 import com.apiece.springboot_sns_sample.config.auth.AuthUser;
 import com.apiece.springboot_sns_sample.domain.postaction.PostAction;
