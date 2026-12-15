@@ -1,5 +1,4 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 import pytest
 from conftest import READER, add_like, rows
@@ -44,15 +43,15 @@ def test_reply_and_repost_target_the_original_post() -> None:
 def test_impression_and_click_are_copied() -> None:
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
-            (uuid4(), READER),
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            (READER,),
         )
     event_worker.sync_events()
     assert [r["post_id"] for r in rows("impression")] == [5]
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,6,'click')",
-            (uuid4(), READER),
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,6,'click')",
+            (READER,),
         )
     event_worker.sync_events()
     assert len(rows("click")) == 1
@@ -138,9 +137,9 @@ def test_late_event_keeps_its_time_and_is_still_copied() -> None:
     event_worker.drain()
     with source_connection() as conn:
         conn.execute(
-            """INSERT INTO post_actions(event_id,user_id,post_id,action,created_at)
-            VALUES (%s,%s,5,'impression',now()-interval '3 hours')""",
-            (uuid4(), READER),
+            """INSERT INTO post_actions(user_id,post_id,action,created_at)
+            VALUES (%s,5,'impression',now()-interval '3 hours')""",
+            (READER,),
         )
     event_worker.sync_events()
     [late] = rows("impression")
