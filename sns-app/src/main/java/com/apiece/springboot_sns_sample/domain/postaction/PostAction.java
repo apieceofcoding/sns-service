@@ -2,7 +2,6 @@ package com.apiece.springboot_sns_sample.domain.postaction;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
@@ -13,7 +12,6 @@ import java.time.Instant;
         uniqueConstraints = @UniqueConstraint(name = "post_actions_once", columnNames = {"user_id", "post_id", "action"}),
         indexes = @Index(name = "post_actions_sync", columnList = "recorded_at, id")
 )
-@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PostAction {
 
@@ -27,7 +25,7 @@ public class PostAction {
     @Column(name = "post_id", nullable = false)
     private Long postId;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false)
     private String action;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamptz default now()")
