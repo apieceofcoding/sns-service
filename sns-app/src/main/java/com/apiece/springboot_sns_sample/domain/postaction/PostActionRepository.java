@@ -1,4 +1,4 @@
-package com.apiece.springboot_sns_sample.domain.recommend;
+package com.apiece.springboot_sns_sample.domain.postaction;
 
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
