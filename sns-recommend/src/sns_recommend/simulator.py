@@ -40,9 +40,9 @@ def visit(rnd, user_id, posts, at, weights, mood, hourly_cost, rows) -> None:
         topic = topic_of(post["user_id"])
         aging = hourly_cost * (at - post["created_at"]).total_seconds() / 3600
         click, like = react(rnd, weights[topic], topic == mood, aging)
-        impressions.append((user_id, post["id"], "impression", at))
+        impressions.append((user_id, post["id"], "IMPRESSION", at))
         if click:
-            actions.append((user_id, post["id"], "click", at + timedelta(seconds=5)))
+            actions.append((user_id, post["id"], "CLICK", at + timedelta(seconds=5)))
         if like:
             likes.append((user_id, post["id"], at + timedelta(seconds=20), datetime.now(UTC)))
 
@@ -90,7 +90,7 @@ def simulate(users: int = 300, sessions: int = 15, hours: float = 4):
             )
         advance_identity(conn, "users")
         seen_rows = conn.execute(
-            "SELECT user_id,post_id FROM post_actions WHERE action='impression'"
+            "SELECT user_id,post_id FROM post_actions WHERE action='IMPRESSION'"
         ).fetchall()
     posts = visible_posts()
     seen = {(r["user_id"], r["post_id"]) for r in seen_rows}
