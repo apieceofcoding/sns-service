@@ -93,8 +93,8 @@ CREATE TABLE post_actions (
     user_id     BIGINT NOT NULL,
     post_id     BIGINT NOT NULL,
     action      VARCHAR(255) NOT NULL CHECK (action IN ('IMPRESSION', 'CLICK')),
-    created_at  TIMESTAMP(6) NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
-    recorded_at TIMESTAMP(6) NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
+    created_at  TIMESTAMP(6) NOT NULL,
+    recorded_at TIMESTAMP(6) NOT NULL,
     CONSTRAINT post_actions_once UNIQUE (user_id, post_id, action)
 );
 
