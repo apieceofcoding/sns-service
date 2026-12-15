@@ -7,10 +7,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class RecommendActionRepository {
+public class PostActionRepository {
     private final JdbcTemplate jdbcTemplate;
 
-    public void record(UUID eventId, RecommendAction action, long userId, long postId) {
+    public void record(UUID eventId, PostAction action, long userId, long postId) {
         jdbcTemplate.update("""
                 INSERT INTO post_actions(event_id, action, user_id, post_id)
                 SELECT ?, ?, ?, id FROM posts WHERE id = ? AND deleted_at IS NULL
