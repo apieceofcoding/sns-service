@@ -49,9 +49,9 @@ def visit(rnd, user_id, posts, at, weights, mood, hourly_cost, rows) -> None:
         topic = topic_of(post["user_id"])
         aging = hourly_cost * (at - post["created_at"]).total_seconds() / 3600
         click, like = react(rnd, weights[topic], topic == mood, aging)
-        impressions.append((user_id, post["id"], "IMPRESSION", at))
+        impressions.append((user_id, post["id"], "IMPRESSION", at, datetime.now(UTC)))
         if click:
-            actions.append((user_id, post["id"], "CLICK", at + timedelta(seconds=5)))
+            actions.append((user_id, post["id"], "CLICK", at + timedelta(seconds=5), datetime.now(UTC)))
         if like:
             likes.append((user_id, post["id"], at + timedelta(seconds=20), datetime.now(UTC)))
 
@@ -68,7 +68,7 @@ def visible_posts() -> list[dict]:
 def write(impressions: list, actions: list, likes: list) -> None:
     with source_connection() as conn:
         with conn.cursor().copy(
-            "COPY post_actions(user_id,post_id,action,created_at) FROM STDIN"
+            "COPY post_actions(user_id,post_id,action,created_at,recorded_at) FROM STDIN"
         ) as copy:
             for row in impressions + actions:
                 copy.write_row(row)

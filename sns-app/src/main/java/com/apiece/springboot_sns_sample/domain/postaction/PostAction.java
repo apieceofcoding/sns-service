@@ -29,10 +29,10 @@ public class PostAction {
     @Column(nullable = false)
     private PostActionType action;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamp(6) default (now() at time zone 'UTC')")
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "recorded_at", nullable = false, insertable = false, updatable = false, columnDefinition = "timestamp(6) default (now() at time zone 'UTC')")
+    @Column(name = "recorded_at", nullable = false, updatable = false)
     private LocalDateTime recordedAt;
 
     public static PostAction create(Long userId, Long postId, PostActionType action) {
@@ -40,6 +40,8 @@ public class PostAction {
         postAction.userId = userId;
         postAction.postId = postId;
         postAction.action = action;
+        postAction.createdAt = LocalDateTime.now();
+        postAction.recordedAt = postAction.createdAt;
         return postAction;
     }
 }
