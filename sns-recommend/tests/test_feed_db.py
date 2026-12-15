@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 import pytest
 from conftest import READER, add_like
 
@@ -33,8 +31,8 @@ def test_cancelled_like_leaves_the_user_vector() -> None:
 def test_shown_post_is_excluded() -> None:
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
-            (uuid4(), READER),
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            (READER,),
         )
     event_worker.sync_events()
     assert events.excluded_ids(READER) == {5}
@@ -45,8 +43,8 @@ def test_worker_rebuilds_lists_only_for_active_users_without_a_fresh_list() -> N
     assert worker.due_users() == []
     with source_connection() as conn:
         conn.execute(
-            "INSERT INTO post_actions(event_id,user_id,post_id,action) VALUES (%s,%s,5,'impression')",
-            (uuid4(), READER),
+            "INSERT INTO post_actions(user_id,post_id,action) VALUES (%s,5,'impression')",
+            (READER,),
         )
     event_worker.sync_events()
     assert worker.due_users() == [READER]
