@@ -20,7 +20,7 @@ export const postsApi = {
 
   recordAction: (action: "IMPRESSION" | "CLICK", postId: number) => {
     return apiClient
-      .post<void>("/api/v1/recommend/actions", { eventId: crypto.randomUUID(), action, postId })
+      .post<void>("/api/v1/post_actions", { eventId: crypto.randomUUID(), action, postId })
       .catch(() => undefined)
   },
 }
