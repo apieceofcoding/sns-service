@@ -4,7 +4,6 @@ from random import Random
 
 from .db import connection, source_connection
 from .seed import AUTHORS, READERS, TOPICS, advance_identity, topic_of
-from .source import VISIBLE
 
 FIRST_SIMULATED_USER = 101
 SLOT = timedelta(minutes=6)
@@ -59,8 +58,9 @@ def visit(rnd, user_id, posts, at, weights, mood, hourly_cost, rows) -> None:
 def visible_posts() -> list[dict]:
     with source_connection() as conn:
         return conn.execute(
-            f"""SELECT id,user_id,created_at AT TIME ZONE 'UTC' AS created_at FROM posts
-            WHERE {VISIBLE} AND user_id=ANY(%s)""",
+            """SELECT id,user_id,created_at AT TIME ZONE 'UTC' AS created_at FROM posts
+            WHERE deleted_at IS NULL AND parent_id IS NULL AND repost_id IS NULL
+            AND user_id=ANY(%s)""",
             (list(AUTHORS),),
         ).fetchall()
 
