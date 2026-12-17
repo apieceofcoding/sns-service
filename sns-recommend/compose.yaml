@@ -1,7 +1,7 @@
 name: sns-recommend
 services:
   db:
-    image: pgvector/pgvector:0.8.7-pg18-bookworm
+    image: pgvector/pgvector:0.8.7-pg18
     environment:
       POSTGRES_USER: recommend
       POSTGRES_PASSWORD: recommend
