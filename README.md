@@ -107,10 +107,11 @@ git switch part-2-events
 # SNS 앱 다시 실행 후 추천 DB 실행
 docker compose up -d
 uv sync
+# 추천 DB에 user_events, user_event_cursors 테이블 생성
 uv run sns-recommend init
-# 합성 독자 300명의 노출과 반응 기록
+# 합성 독자 300명이 지난 4시간 동안 본 글(노출), 클릭, 좋아요를 SNS DB에 기록
 uv run sns-recommend simulate
-# 행동을 user_events로 옮기기
+# SNS DB의 좋아요, 답글, 리포스트, 노출, 클릭을 추천 DB user_events로 옮기기
 uv run sns-recommend-event-worker --once
 ```
 
