@@ -96,8 +96,8 @@ def test_large_backlog_is_read_in_batches(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_simulated_readers_become_events_once() -> None:
-    result = simulator.simulate(users=5, sessions=3, hours=2)
-    assert result["readers"] == len(simulator.READERS) + 5 and result["impressions"] > 0
+    result = simulator.simulate(users=40, sessions=10, hours=2)
+    assert result["readers"] == len(simulator.READERS) + 40 and result["impressions"] > 0
     with source_connection() as conn:
         shown = conn.execute(
             "SELECT count(*) AS n FROM post_actions WHERE action='IMPRESSION'"
@@ -105,10 +105,18 @@ def test_simulated_readers_become_events_once() -> None:
     assert shown == result["impressions"]
     event_worker.drain()
     with connection() as conn:
-        copied = conn.execute(
-            "SELECT count(*) AS n FROM user_events WHERE action='impression'"
-        ).fetchone()["n"]
-    assert copied == shown
+        counts = conn.execute(
+            "SELECT action,count(*) AS n FROM user_events GROUP BY action"
+        ).fetchall()
+    copied = {row["action"]: row["n"] for row in counts}
+    made = {
+        "impression": result["impressions"],
+        "click": result["clicks"],
+        "like": result["likes"],
+        "reply": result["replies"],
+        "repost": result["reposts"],
+    }
+    assert copied == {action: n for action, n in made.items() if n}
     assert event_worker.drain()["events"] == 0
 
 
