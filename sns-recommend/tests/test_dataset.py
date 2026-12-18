@@ -22,12 +22,14 @@ def test_visits_are_split_by_gap_and_history_never_includes_the_future():
         event(2, "click", 11.5),
         event(4, "impression", 30),
         event(4, "like", 30.5),
+        event(4, "reply", 31),
+        event(4, "repost", 32),
     ]
     first, second = build_sessions(events)
-    assert first["candidates"] == [2, 3] and first["labels"] == [[1.0, 0.0], [0.0, 0.0]]
+    assert first["candidates"] == [2, 3] and first["labels"] == [[1, 0, 0, 0], [0, 0, 0, 0]]
     assert [h[0] for h in first["history"]] == [1]
     assert [h[0] for h in second["history"]] == [1, 2]
-    assert second["labels"] == [[0.0, 1.0]]
+    assert second["labels"] == [[0, 1, 1, 1]]
 
 
 def test_a_reaction_is_a_label_only_within_the_window_after_the_impression():
@@ -38,7 +40,7 @@ def test_a_reaction_is_a_label_only_within_the_window_after_the_impression():
         event(3, "like", 9),
     ]
     [session] = build_sessions(events)
-    assert session["labels"] == [[0.0, 0.0], [0.0, 0.0]]
+    assert session["labels"] == [[0, 0, 0, 0], [0, 0, 0, 0]]
 
 
 def test_impressions_wait_until_their_label_window_closes():
@@ -53,7 +55,7 @@ def test_encoding_keeps_the_latest_action_last_and_pads_the_rest():
         "start": T0 + timedelta(days=2),
         "history": [(1, "like", T0), (2, "click", T0 + timedelta(days=1))],
         "candidates": [3, 99],
-        "labels": [[1.0, 0.0], [1.0, 1.0]],
+        "labels": [[1.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]],
     }
     batch = encode([session], features)
     assert batch["actions"][0, -2:].tolist() == [2, 1]
