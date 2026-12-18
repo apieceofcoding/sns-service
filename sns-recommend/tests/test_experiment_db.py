@@ -22,8 +22,8 @@ def test_experiment_serves_each_group_its_model_and_promotes_the_winner(monkeypa
     assert all(a["readers"] and a["impressions"] for a in result["arms"].values())
     with connection() as conn:
         served = conn.execute("SELECT * FROM served_posts WHERE experiment='ab-test'").fetchall()
-        newest = conn.execute("SELECT max(post_id) AS id FROM post_embeddings").fetchone()["id"]
-    assert newest == POSTS + feed_simulator.NEW_POSTS
+        embedded = conn.execute("SELECT count(*) AS n FROM post_embeddings").fetchone()["n"]
+    assert embedded == POSTS + feed_simulator.NEW_POSTS
     models = {"control": first["version"], "treatment": second["version"]}
     assert all(
         row["arm"] == experiment.arm(row["user_id"], "ab-test")
