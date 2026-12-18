@@ -39,7 +39,7 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
         publish_posts(NEW_POSTS)
         drain()
         posts = {p["id"]: p for p in simulator.visible_posts()}
-        rows: tuple[list, list, list] = ([], [], [])
+        rows: tuple[list, ...] = ([], [], [], [], [])
         for user_id, taste in tastes.items():
             generate(user_id)
             feed = read_feed(user_id)
