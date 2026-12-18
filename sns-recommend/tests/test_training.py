@@ -2,7 +2,7 @@ import random
 from datetime import UTC, datetime, timedelta
 
 from sns_recommend.dataset import encode
-from sns_recommend.training import compare, fit, split
+from sns_recommend.training import EPOCHS, compare, fit, split
 
 T0 = datetime(2026, 11, 8, tzinfo=UTC)
 
@@ -39,6 +39,6 @@ def test_the_model_learns_the_latest_interest():
     sessions, features = synthetic_sessions()
     train, valid = split(sessions)
     assert train[-1]["start"] < valid[0]["start"]
-    model = fit(encode(train, features), epochs=20)
+    model = fit(encode(train, features), epochs=EPOCHS)
     report = compare(encode(valid, features), {"model": model})
     assert report["model"] > 0.9
