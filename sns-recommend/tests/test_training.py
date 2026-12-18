@@ -23,7 +23,7 @@ def synthetic_sessions(n=400, seed=1):
         history = [(p, "click", T0 - timedelta(hours=1)) for p in earlier]
         history.append((rnd.choice([p for p in features if p % 4 == latest]), "click", T0))
         candidates = rnd.sample(list(features), 10)
-        labels = [[float(p % 4 == latest), 0.0] for p in candidates]
+        labels = [[float(p % 4 == latest), 0.0, 0.0, 0.0] for p in candidates]
         sessions.append(
             {
                 "start": T0 + timedelta(minutes=i),

@@ -109,9 +109,9 @@ docker compose up -d
 uv sync
 # 추천 DB에 user_events, user_event_cursors 테이블 생성
 uv run sns-recommend init
-# 합성 독자 300명이 지난 4시간 동안 본 글(노출), 클릭, 좋아요를 SNS DB에 기록
+# 합성 독자 300명이 지난 4시간 동안 본 글(노출), 클릭, 좋아요, 답글, 재게시를 SNS DB에 기록
 uv run sns-recommend simulate
-# SNS DB의 좋아요, 답글, 리포스트, 노출, 클릭을 추천 DB user_events로 옮기기
+# SNS DB의 노출, 클릭, 좋아요, 답글, 재게시를 추천 DB user_events로 옮기기
 uv run sns-recommend-event-worker --once
 ```
 
@@ -237,7 +237,7 @@ uv run sns-recommend-event-worker --once
 | ----------------------------- | ------------------------------------------- | ---------- |
 | `seed.py`, `post_examples.py` | 사용자, 글, 팔로우, 이미지 예시 데이터 생성 | part-1부터 |
 | `images/`                     | 글과 프로필에 붙는 예시 이미지              | part-1부터 |
-| `simulator.py`                | 합성 독자의 노출, 클릭, 좋아요 생성         | part-2부터 |
+| `simulator.py`                | 합성 독자의 노출, 클릭, 좋아요, 답글, 재게시 생성 | part-2부터 |
 | `feed_simulator.py`           | A/B 실험에서 합성 독자가 추천 피드에 반응   | part-8     |
 
 ## 실습 데이터
