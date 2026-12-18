@@ -13,7 +13,7 @@ SESSION_GAP = timedelta(minutes=5)
 LABEL_WINDOW = timedelta(minutes=5)
 POSITIVE = ("click", "like", "reply", "repost")
 ACTIONS = {action: i + 1 for i, action in enumerate(POSITIVE)}
-LABELS = ("click", "like")
+LABELS = ("click", "like", "reply", "repost")
 
 
 def load_events() -> list[dict]:
