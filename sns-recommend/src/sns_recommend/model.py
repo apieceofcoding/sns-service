@@ -55,13 +55,13 @@ def score(model: Ranker, batch: dict[str, torch.Tensor]) -> torch.Tensor:
         return torch.sigmoid(model(batch)).sum(-1)
 
 
-def save(model: Ranker, path: Path, info: dict) -> None:
+def save(model: Ranker, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"config": model.config, "state": model.state_dict(), "info": info}, path)
+    torch.save({"config": model.config, "state": model.state_dict()}, path)
 
 
-def load(path: Path) -> tuple[Ranker, dict]:
+def load(path: Path) -> Ranker:
     data = torch.load(path, weights_only=True)
     model = Ranker(**data["config"])
     model.load_state_dict(data["state"])
-    return model, data["info"]
+    return model

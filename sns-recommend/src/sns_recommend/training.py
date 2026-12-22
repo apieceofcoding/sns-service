@@ -6,7 +6,6 @@ from torch import nn
 
 from .config import settings
 from .dataset import build_sessions, encode, load_events, post_features
-from .embeddings import embedding_model
 from .model import Ranker, save, score
 
 EPOCHS = 40
@@ -70,9 +69,7 @@ def train(epochs: int) -> dict:
     model = fit(encode(train_sessions, features), epochs)
     report = {
         "sessions": {"train": len(train_sessions), "valid": len(valid_sessions)},
-        "trained_until": train_sessions[-1]["start"].isoformat(),
-        "embedding_model": embedding_model(),
         "ndcg@10": compare(encode(valid_sessions, features), {"model": model}),
     }
-    save(model, Path(settings().model_dir) / "latest.pt", report)
+    save(model, Path(settings().model_dir) / "latest.pt")
     return report

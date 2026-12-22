@@ -39,8 +39,7 @@ def test_empty_history_still_gives_finite_scores():
 
 def test_saved_model_scores_the_same(tmp_path):
     model = Ranker(dims=8)
-    save(model, tmp_path / "m.pt", {"trained_until": "t"})
-    loaded, info = load(tmp_path / "m.pt")
+    save(model, tmp_path / "m.pt")
+    loaded = load(tmp_path / "m.pt")
     data = batch([3, 4])
-    assert info == {"trained_until": "t"}
     assert torch.allclose(score(model, data), score(loaded, data))
