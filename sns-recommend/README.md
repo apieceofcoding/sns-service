@@ -5,7 +5,7 @@
 | 프로세스 | 하는 일 |
 |---|---|
 | `sns-recommend-event-worker` | SNS DB의 변경을 읽어 `user_events`와 글 벡터를 갱신 |
-| `sns-recommend-worker` | 추천 탭을 연 독자의 다음 목록을 만들어 Redis에 저장 |
+| `sns-recommend-worker` | 방금 활동했거나 추천을 기다리는 독자의 목록을 만들어 Redis에 저장 |
 | `sns-recommend train` | 순위 모델을 다시 학습. A/B 실험에서 이긴 모델만 교체 |
 | `uvicorn sns_recommend.api:app` | 저장된 추천 목록 조회와 서빙 기록. 모델을 호출하지 않음 |
 
