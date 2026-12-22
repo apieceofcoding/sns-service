@@ -168,7 +168,7 @@ uv run sns-recommend init
 # 첫 모델 학습. 비교할 모델이 없어 바로 서비스
 uv run sns-recommend train
 # 독자 반응 방식 변화: 새 글에만 반응
-uv run sns-recommend simulate --shift --hours 1 --sessions 8
+uv run sns-recommend simulate --shift --hours 1 --sessions 10
 uv run sns-recommend-event-worker --once
 # 다시 학습. 서비스 모델보다 나쁘지 않으면 실험 후보로 등록
 uv run sns-recommend train
@@ -209,7 +209,7 @@ uv run sns-recommend-event-worker --once
 이어서 해당 part의 명령을 실행합니다.
 
 - part-5: `candidates` 전에 `uv run sns-recommend train`으로 모델을 다시 학습합니다.
-- part-6: MLflow에 이전 모델이 남아 있으므로, 첫 `train`에 나온 버전을 `promote --version 번호`로 서비스 모델로 바꾼 뒤 이어갑니다.
+- part-6: MLflow에 이전 모델이 남아 있으므로, 첫 `train`에 나온 버전을 `promote --version 번호`로 서비스 모델로 바꾼 뒤 이어갑니다. `train` 결과의 `version`이 비어 있으면 바꾸지 말고 그대로 이어갑니다.
 
 ## 미리 들어 있는 파일
 
