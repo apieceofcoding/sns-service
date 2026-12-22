@@ -1,16 +1,16 @@
 import math
-from pathlib import Path
 
 import torch
 from torch import nn
 
-from .config import settings
 from .dataset import build_sessions, encode, load_events, post_features
-from .model import Ranker, save, score
+from .model import Ranker, score
+from .model_store import CHALLENGER, CHAMPION, load_model, log_run, set_alias, version_of
 
 EPOCHS = 40
 VALID_RATIO = 0.25
 TOP_K = 10
+RECENT_SESSIONS = 2400
 
 
 def split(sessions: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -65,11 +65,18 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
 
 def train(epochs: int) -> dict:
     sessions, features = prepare()
-    train_sessions, valid_sessions = split(sessions)
+    train_sessions, valid_sessions = split(sessions[-RECENT_SESSIONS:])
     model = fit(encode(train_sessions, features), epochs)
-    report = {
+    champion = version_of(CHAMPION)
+    models = {"new": model, "champion": load_model(champion)} if champion else {"new": model}
+    scores = compare(encode(valid_sessions, features), models)
+    passed = champion is None or scores["new"] >= scores["champion"]
+    version = log_run(model, scores, passed)
+    if passed:
+        set_alias(CHALLENGER if champion else CHAMPION, version)
+    return {
         "sessions": {"train": len(train_sessions), "valid": len(valid_sessions)},
-        "ndcg@10": compare(encode(valid_sessions, features), {"model": model}),
+        "ndcg@10": scores,
+        "passed": passed,
+        "version": version,
     }
-    save(model, Path(settings().model_dir) / "latest.pt")
-    return report

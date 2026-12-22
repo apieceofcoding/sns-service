@@ -1,8 +1,5 @@
-import pytest
-
 from sns_recommend import ranking
 
 
-def test_without_a_model_retrieval_order_is_kept(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(ranking, "serving_model", lambda *_: None)
-    assert ranking.rank(7, [3, 1, 2]) == [3, 1, 2]
+def test_without_a_model_retrieval_order_is_kept():
+    assert ranking.rank(7, [3, 1, 2], None) == [3, 1, 2]

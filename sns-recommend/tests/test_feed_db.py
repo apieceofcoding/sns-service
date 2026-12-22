@@ -4,11 +4,8 @@ from conftest import READER, add_like
 from sns_recommend import (
     event_worker,
     feed,
-    generation,
     ranking,
     retrieval,
-    simulator,
-    training,
     worker,
 )
 from sns_recommend.db import source_connection
@@ -63,14 +60,3 @@ def test_worker_builds_lists_for_active_and_waiting_users() -> None:
     show(built[0])
     assert feed.read_feed(READER)["post_ids"] == built[1:]
     assert worker.run_once() == 1
-
-
-def test_trained_model_reorders_the_candidates(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(training.settings(), "model_dir", str(tmp_path))
-    simulator.simulate(users=40, sessions=6, hours=3)
-    event_worker.drain()
-    order = [c["id"] for c in retrieval.retrieve_candidates(READER)]
-    assert generation.generate(READER)["ids"] == order
-    training.train(epochs=2)
-    ranked = generation.generate(READER)["ids"]
-    assert sorted(ranked) == sorted(order) and ranked != order

@@ -1,9 +1,10 @@
 import os
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 
-from sns_recommend import embeddings, seed
+from sns_recommend import embeddings, event_worker, model_store, seed, simulator, training
 from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 from sns_recommend.feed import redis_client
@@ -61,3 +62,18 @@ def add_like(post_id: int = 1) -> int:
             VALUES (%s,%s,%s,%s) RETURNING id""",
             (READER, post_id, now, now),
         ).fetchone()["id"]
+
+
+@pytest.fixture
+def fresh_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(model_store, "MODEL", f"ranker-{uuid4().hex[:8]}")
+    model_store.load_model.cache_clear()
+
+
+@pytest.fixture
+def two_models(db: None, fresh_models: None, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
+    simulator.simulate(users=20, sessions=6, hours=3)
+    event_worker.drain()
+    first = training.train(epochs=2)["version"]
+    monkeypatch.setattr(training, "compare", lambda *_: {"new": 0.6, "champion": 0.5})
+    return first, training.train(epochs=2)["version"]

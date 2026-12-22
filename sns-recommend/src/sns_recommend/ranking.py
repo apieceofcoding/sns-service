@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from .dataset import HISTORY, LABELS, POSITIVE, encode, post_features
 from .db import connection
 from .model import score
-from .model_store import serving_model
+from .model_store import load_model
 
 
 def recent_history(user_id: int) -> list[tuple[int, str, datetime]]:
@@ -17,9 +17,8 @@ def recent_history(user_id: int) -> list[tuple[int, str, datetime]]:
     return [(r["post_id"], r["action"], r["occurred_at"]) for r in reversed(rows)]
 
 
-def rank(user_id: int, ids: list[int]) -> list[int]:
-    model = serving_model()
-    if model is None:
+def rank(user_id: int, ids: list[int], version: int | None) -> list[int]:
+    if version is None:
         return ids
     history = recent_history(user_id)
     features = post_features(ids + [h[0] for h in history])
@@ -30,5 +29,5 @@ def rank(user_id: int, ids: list[int]) -> list[int]:
         "candidates": known,
         "labels": [[0.0] * len(LABELS)] * len(known),
     }
-    scores = score(model, encode([session], features))[0].tolist()
+    scores = score(load_model(version), encode([session], features))[0].tolist()
     return [i for _, i in sorted(zip(scores, known), reverse=True)]

@@ -17,8 +17,8 @@ def feed_key(user_id):
     return f"recommend:feed:{user_id}"
 
 
-def publish(user_id, ids):
-    redis_client().set(feed_key(user_id), json.dumps({"ids": ids}), ex=TTL_SECONDS)
+def publish(user_id, ids, group):
+    redis_client().set(feed_key(user_id), json.dumps({"post_ids": ids, **group}), ex=TTL_SECONDS)
 
 
 def read_feed(user_id):
@@ -26,5 +26,5 @@ def read_feed(user_id):
     if raw is None:
         redis_client().sadd(WANTED, user_id)
         return {"ready": False, "post_ids": []}
-    seen = seen_ids(user_id)
-    return {"ready": True, "post_ids": [i for i in json.loads(raw)["ids"] if i not in seen]}
+    data, seen = json.loads(raw), seen_ids(user_id)
+    return {**data, "ready": True, "post_ids": [i for i in data["post_ids"] if i not in seen]}
