@@ -155,7 +155,7 @@ uv run sns-recommend-event-worker
 uv run sns-recommend-worker
 ```
 
-추천 탭을 열 때마다 worker가 다음 목록을 새로 만듭니다. 글에 반응한 뒤 새로고침을 두 번 하면 반영된 목록이 보여요.
+worker는 10초마다 방금 활동한 독자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요.
 
 ### part-6. 재학습과 A/B 실험
 
