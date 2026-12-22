@@ -28,10 +28,11 @@ def test_similar_posts_are_mixed_with_fresh_and_popular_ones(candidates_from):
     posts += [post(100 + i, age_hours=1) for i in range(5)]
     posts += [post(200 + i, likes=1000) for i in range(5)]
     found = candidates_from(posts, {i: 0.9 - i / 100 for i in range(1, 41)})
-    by_source = {name: [p["id"] for p in found if p["source"] == name] for name in ("embedding", "latest", "popular")}
-    assert by_source["embedding"] == list(range(1, 21))
-    assert sorted(by_source["latest"]) == list(range(100, 105))
-    assert sorted(by_source["popular"]) == list(range(200, 205))
+    ids = [p["id"] for p in found]
+    assert ids[:20] == list(range(1, 21))
+    assert sorted(ids[20:25]) == list(range(100, 105))
+    assert sorted(ids[25:]) == list(range(200, 205))
+    assert [p["source"] for p in found[::10]] == ["embedding", "embedding", "latest"]
 
 
 def test_new_user_starts_with_fresh_and_popular_posts(candidates_from):
