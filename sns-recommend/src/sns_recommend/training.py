@@ -1,4 +1,5 @@
 import math
+from copy import deepcopy
 
 import torch
 from torch import nn
@@ -11,6 +12,7 @@ EPOCHS = 40
 VALID_RATIO = 0.25
 TOP_K = 10
 RECENT_SESSIONS = 2400
+RETRAIN_EPOCHS = 10
 
 
 def split(sessions: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -18,9 +20,9 @@ def split(sessions: list[dict]) -> tuple[list[dict], list[dict]]:
     return sessions[:cut], sessions[cut:]
 
 
-def fit(batch: dict[str, torch.Tensor], epochs: int) -> Ranker:
+def fit(batch: dict[str, torch.Tensor], epochs: int, start: Ranker | None = None) -> Ranker:
     torch.manual_seed(0)
-    model = Ranker(dims=batch["table"].shape[1])
+    model = deepcopy(start) if start else Ranker(dims=batch["table"].shape[1])
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
     shown = batch["candidates"] > 0
     for _ in range(epochs):
@@ -66,9 +68,10 @@ def prepare() -> tuple[list[dict], dict[int, dict]]:
 def train(epochs: int) -> dict:
     sessions, features = prepare()
     train_sessions, valid_sessions = split(sessions[-RECENT_SESSIONS:])
-    model = fit(encode(train_sessions, features), epochs)
     champion = version_of(CHAMPION)
-    models = {"new": model, "champion": load_model(champion)} if champion else {"new": model}
+    current = load_model(champion) if champion else None
+    model = fit(encode(train_sessions, features), RETRAIN_EPOCHS if current else epochs, current)
+    models = {"new": model, "champion": current} if current else {"new": model}
     scores = compare(encode(valid_sessions, features), models)
     passed = champion is None or scores["new"] >= scores["champion"]
     version = log_run(model, scores, passed)
