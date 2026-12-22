@@ -1,0 +1,34 @@
+from datetime import UTC, datetime
+
+from .dataset import HISTORY, LABELS, POSITIVE, encode, post_features
+from .db import connection
+from .model import score
+from .model_store import serving_model
+
+
+def recent_history(user_id: int) -> list[tuple[int, str, datetime]]:
+    with connection() as conn:
+        rows = conn.execute(
+            """SELECT post_id,action,occurred_at FROM user_events
+            WHERE user_id=%s AND action=ANY(%s) AND deleted_at IS NULL
+            ORDER BY occurred_at DESC,post_id DESC LIMIT %s""",
+            (user_id, list(POSITIVE), HISTORY),
+        ).fetchall()
+    return [(r["post_id"], r["action"], r["occurred_at"]) for r in reversed(rows)]
+
+
+def rank(user_id: int, ids: list[int]) -> list[int]:
+    model = serving_model()
+    if model is None:
+        return ids
+    history = recent_history(user_id)
+    features = post_features(ids + [h[0] for h in history])
+    known = [i for i in ids if i in features]
+    session = {
+        "start": datetime.now(UTC),
+        "history": history,
+        "candidates": known,
+        "labels": [[0.0] * len(LABELS)] * len(known),
+    }
+    scores = score(model, encode([session], features))[0].tolist()
+    return [i for _, i in sorted(zip(scores, known), reverse=True)]

@@ -6,6 +6,7 @@ import pytest
 from sns_recommend import embeddings, seed
 from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
+from sns_recommend.feed import redis_client
 
 READER = 7
 POSTS = 240
@@ -39,6 +40,7 @@ def db(monkeypatch: pytest.MonkeyPatch) -> None:
     initialize()
     with connection() as conn:
         clear_tables(conn)
+    redis_client().flushdb()
     monkeypatch.setattr(seed, "POSTS", POSTS)
     seed.seed()
 

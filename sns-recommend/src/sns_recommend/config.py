@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     source_database_url: str = "postgresql://snsuser:snspassword@localhost:5432/snsdb"
     database_url: str = "postgresql://recommend:recommend@localhost:55432/recommend"
+    redis_url: str = "redis://localhost:56379/0"
     model_base_url: str = "http://localhost:11434/v1"
     embedding_model: str = "qwen3-embedding:0.6b"
     dimensions: int = 768

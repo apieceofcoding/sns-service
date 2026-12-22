@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from .db import source_connection
 
 VISIBLE = "deleted_at IS NULL AND parent_id IS NULL AND repost_id IS NULL"
@@ -25,3 +27,12 @@ def created_times(post_ids):
             (list(post_ids),),
         ).fetchall()
     return {r["id"]: r["created_at"] for r in rows}
+
+
+def recent_posts(user_id, reference):
+    with source_connection() as conn:
+        return conn.execute(
+            f"""SELECT id,like_count,created_at FROM posts
+            WHERE {VISIBLE} AND user_id<>%s AND created_at<=%s AND created_at>=%s""",
+            (user_id, reference, reference - timedelta(hours=48)),
+        ).fetchall()

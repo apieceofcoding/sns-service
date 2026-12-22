@@ -36,6 +36,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     List<Post> findAllByDeletedAtIsNullOrderByCreatedAtDesc();
 
+    List<Post> findTop30ByParentIdIsNullAndRepostIdIsNullAndDeletedAtIsNullOrderByCreatedAtDesc();
+
     Optional<Post> findByIdAndDeletedAtIsNull(Long id);
 
     List<Post> findAllByIdInAndDeletedAtIsNull(List<Long> ids);

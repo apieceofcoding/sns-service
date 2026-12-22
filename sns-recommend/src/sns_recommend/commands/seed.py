@@ -4,9 +4,11 @@ from ..db import clear_tables, connection, initialize
 
 
 def run(args):
+    from ..feed import redis_client
     from ..seed import seed
 
     initialize()
     with connection() as conn:
         clear_tables(conn)
+    redis_client().flushdb()
     return seed()
