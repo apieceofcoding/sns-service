@@ -1,6 +1,6 @@
 # SNS 추천 서비스 실습
 
-행동 데이터로 순위 모델을 학습해 추천 피드를 만들고 운영하는 실습입니다. part-1부터 part-8까지 순서대로 진행해요.
+행동 데이터로 순위 모델을 학습해 추천 피드를 만들고 운영하는 실습입니다. part-1부터 part-6까지 순서대로 진행해요.
 
 | 폴더                                     | 역할                                       |
 | ---------------------------------------- | ------------------------------------------ |
@@ -136,69 +136,49 @@ uv sync
 uv run sns-recommend train
 ```
 
-### part-5. 후보 수집
+### part-5. 후보 수집과 추천 피드
 
 ```sh
-git switch part-5-retrieval
-uv sync
-# 독자 7번의 후보 30개와 고른 경로
-uv run sns-recommend candidates --user 7
-# 후보 30개 재현율 평가. 최근 1시간의 반응 사용
-uv run sns-recommend recall
-```
-
-### part-6. 추론과 피드 제공
-
-```sh
-git switch part-6-inference
+git switch part-5-feed
 # SNS 앱 다시 실행 후 Redis 추가
 docker compose up -d
 uv sync
-uv run sns-recommend init
-# part-4 모델로 추천 생성
+# 독자 7번의 후보 30개와 고른 경로
+uv run sns-recommend candidates --user 7
+# part-4 모델로 순위를 매겨 Redis에 저장
 uv run sns-recommend generate --user 7
 # 새 터미널: 추천 조회 API
 uv run uvicorn sns_recommend.api:app --host 0.0.0.0 --port 8001
-# 새 터미널: 이벤트 worker. 화면에서 누른 반응을 추천에 반영
+# 새 터미널: 이벤트 worker. 화면에서 누른 반응을 추천 DB로 옮기기
 uv run sns-recommend-event-worker
 # 새 터미널: 추천 worker. 화면의 추천 탭에서 확인
 uv run sns-recommend-worker
 ```
 
-### part-7. 지속 학습 파이프라인
+추천 탭을 열 때마다 worker가 다음 목록을 새로 만듭니다. 글에 반응한 뒤 새로고침을 두 번 하면 반영된 목록이 보여요.
+
+### part-6. 재학습과 A/B 실험
 
 ```sh
-git switch part-7-mlops
+git switch part-6-mlops
 # MLflow 서버 추가. 학습 기록은 http://localhost:55000
 docker compose up -d
 uv sync
 uv run sns-recommend init
-# 학습을 MLflow run으로 기록, 기준을 통과하면 모델 버전으로 등록 후 교체
+# 첫 모델 학습. 비교할 모델이 없어 바로 서비스
 uv run sns-recommend train
 # 독자 반응 방식 변화: 새 글에만 반응
 uv run sns-recommend simulate --shift --hours 1 --sessions 8
 uv run sns-recommend-event-worker --once
-# 서비스 모델 성능 확인 후 다시 학습
-uv run sns-recommend monitor
-uv run sns-recommend train
-# 직전 버전으로 되돌리기
-uv run sns-recommend rollback
-```
-
-### part-8. A/B 실험과 운영
-
-```sh
-git switch part-8-operations
-uv sync
-uv run sns-recommend init
-# 첫 모델로 서비스, 새 모델은 후보로 학습
-uv run sns-recommend promote --version 1
+# 다시 학습. 서비스 모델보다 나쁘지 않으면 실험 후보로 등록
 uv run sns-recommend train
 # A/B 실험. 3라운드에 2~3분
 uv run sns-recommend experiment start
-uv run sns-recommend experiment run --rounds 3
+uv run sns-recommend experiment run
 # 판정. 후보가 이기면 교체
 uv run sns-recommend experiment stop
+# 되돌리기: 이전 버전 번호를 다시 서비스 모델로
+uv run sns-recommend promote --version 1
 ```
 
 ## 종료
@@ -217,7 +197,7 @@ docker compose -f ../sns-app/docker-compose.yml up -d
 docker compose up -d  # part-2부터
 ```
 
-몇 시간 이상 지났다면 글과 반응이 오래돼 추천, 재현율, 모델 비교가 제대로 나오지 않습니다. 데이터를 지금 시각으로 다시 만들어요. 직접 가입한 계정과 쓴 글은 지워집니다.
+몇 시간 이상 지났다면 글과 반응이 오래돼 추천과 모델 비교가 제대로 나오지 않습니다. 데이터를 지금 시각으로 다시 만들어요. 직접 가입한 계정과 쓴 글은 지워집니다.
 
 ```sh
 uv run sns-recommend seed
@@ -226,8 +206,10 @@ uv run sns-recommend simulate
 uv run sns-recommend-event-worker --once
 ```
 
-- part-4, part-5, part-6: 이어서 해당 part의 명령을 실행합니다.
-- part-7, part-8: part-7 브랜치에서 다시 만든 뒤 `train`부터 `rollback`까지 실행합니다. `rollback` 뒤에는 반응 방식이 바뀌기 전 모델이 서비스 모델이므로, part-8에서 `promote --version 1`은 건너뜁니다.
+이어서 해당 part의 명령을 실행합니다.
+
+- part-5: `candidates` 전에 `uv run sns-recommend train`으로 모델을 다시 학습합니다.
+- part-6: MLflow에 이전 모델이 남아 있으므로, 첫 `train`에 나온 버전을 `promote --version 번호`로 서비스 모델로 바꾼 뒤 이어갑니다.
 
 ## 미리 들어 있는 파일
 
@@ -238,7 +220,7 @@ uv run sns-recommend-event-worker --once
 | `seed.py`, `post_examples.py` | 사용자, 글, 팔로우, 이미지 예시 데이터 생성 | part-1부터 |
 | `images/`                     | 글과 프로필에 붙는 예시 이미지              | part-1부터 |
 | `simulator.py`                | 합성 독자의 노출, 클릭, 좋아요, 답글, 재게시 생성 | part-2부터 |
-| `feed_simulator.py`           | A/B 실험에서 합성 독자가 추천 피드에 반응   | part-8     |
+| `feed_simulator.py`           | A/B 실험에서 합성 독자가 추천 피드에 반응   | part-6     |
 
 ## 실습 데이터
 
@@ -265,10 +247,10 @@ uv run sns-recommend-event-worker --once
 | 저장소                       | 내용                                                                   | 연결 설정             |
 | ---------------------------- | ---------------------------------------------------------------------- | --------------------- |
 | SNS DB (`snsdb`, 5432)       | 회원, 게시글, 좋아요 원본과 post_actions                               | `SOURCE_DATABASE_URL` |
-| 추천 DB (`recommend`, 55432) | user_events, 읽은 위치, 글 벡터, 생성 기록, 서빙 기록, 실험             | `DATABASE_URL`        |
+| 추천 DB (`recommend`, 55432) | user_events, 읽은 위치, 글 벡터, 서빙 기록, 실험             | `DATABASE_URL`        |
 | Redis (56379)                | 완성된 추천 ID 목록                                                    | `REDIS_URL`           |
-| MLflow (55000, part-7부터)   | 학습 기록(run), 등록된 모델 버전, 모델 파일                            | `MLFLOW_TRACKING_URI` |
-| `sns-recommend/models/`      | 학습한 모델 파일                                                       | 기본 경로             |
+| MLflow (55000, part-6부터)   | 학습 기록(run), 등록된 모델 버전, 모델 파일                            | `MLFLOW_TRACKING_URI` |
+| `sns-recommend/models/`      | 학습한 모델 파일(part-4, part-5)                                       | 기본 경로             |
 
 ## 모델 설정
 
