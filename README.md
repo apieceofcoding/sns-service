@@ -98,7 +98,7 @@ VS Code에서 import 경고(주황색 줄)가 보이면 위의 `uv sync`로 생�
 1. `Cmd+Shift+P`(Windows는 `Ctrl+Shift+P`)를 누르고 `Python: Select Interpreter`를 선택합니다.
 2. `sns-recommend/.venv/bin/python`(Windows는 `sns-recommend\.venv\Scripts\python.exe`)을 고릅니다. 목록에 없으면 `Enter interpreter path...`에서 이 경로를 입력합니다.
 
-독자 계정(비밀번호 `sample1234`): `jihoon_codes`(백엔드, AI), `haeun_wander`(여행, 여행 영상), `taeyang_fit`(운동, 식단), `sujin_daily`(여행, 운동), `minho_weekend`(AI, 여행 영상)
+사용자 계정(비밀번호 `sample1234`): `jihoon_codes`(백엔드, AI), `haeun_wander`(여행, 여행 영상), `taeyang_fit`(운동, 식단), `sujin_daily`(여행, 운동), `minho_weekend`(AI, 여행 영상)
 
 ### part-2. 행동 수집
 
@@ -109,7 +109,7 @@ docker compose up -d
 uv sync
 # 추천 DB에 user_events, user_event_cursors 테이블 생성
 uv run sns-recommend init
-# 합성 독자 300명이 지난 4시간 동안 본 글(노출), 클릭, 좋아요, 답글, 재게시를 SNS DB에 기록
+# 가상 사용자 300명이 지난 4시간 동안 본 글(노출), 클릭, 좋아요, 답글, 재게시를 SNS DB에 기록
 uv run sns-recommend simulate
 # SNS DB의 노출, 클릭, 좋아요, 답글, 재게시를 추천 DB user_events로 옮기기
 uv run sns-recommend-event-worker --once
@@ -143,7 +143,7 @@ git switch part-5-feed
 # SNS 앱 다시 실행 후 Redis 추가
 docker compose up -d
 uv sync
-# 독자 7번의 후보 30개와 고른 경로
+# 사용자 7번의 후보 30개와 고른 경로
 uv run sns-recommend candidates --user 7
 # part-4 모델로 순위를 매겨 Redis에 저장
 uv run sns-recommend generate --user 7
@@ -155,7 +155,7 @@ uv run sns-recommend-event-worker
 uv run sns-recommend-worker
 ```
 
-worker는 10초마다 방금 활동한 독자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요.
+worker는 10초마다 방금 활동한 사용자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요.
 
 ### part-6. 재학습과 A/B 실험
 
@@ -167,7 +167,7 @@ uv sync
 uv run sns-recommend init
 # 첫 모델 학습. 비교할 모델이 없어 바로 서비스
 uv run sns-recommend train
-# 독자 반응 방식 변화: 새 글에만 반응
+# 사용자 반응 방식 변화: 새 글에만 반응
 uv run sns-recommend simulate --shift --hours 1 --sessions 10
 uv run sns-recommend-event-worker --once
 # 다시 학습. 서비스 모델보다 나쁘지 않으면 실험 후보로 등록
@@ -215,16 +215,16 @@ uv run sns-recommend-event-worker --once
 
 강의에서 직접 입력하지 않는 파일은 `main`부터 들어 있습니다. 모두 `sns-recommend/src/sns_recommend/`에 있어요.
 
-| 파일                          | 내용                                        | 쓰는 곳    |
-| ----------------------------- | ------------------------------------------- | ---------- |
-| `seed.py`, `post_examples.py` | 사용자, 글, 팔로우, 이미지 예시 데이터 생성 | part-1부터 |
-| `images/`                     | 글과 프로필에 붙는 예시 이미지              | part-1부터 |
-| `simulator.py`                | 합성 독자의 노출, 클릭, 좋아요, 답글, 재게시 생성 | part-2부터 |
-| `feed_simulator.py`           | A/B 실험에서 합성 독자가 추천 피드에 반응   | part-6     |
+| 파일                          | 내용                                                | 쓰는 곳    |
+| ----------------------------- | --------------------------------------------------- | ---------- |
+| `seed.py`, `post_examples.py` | 사용자, 글, 팔로우, 이미지 예시 데이터 생성         | part-1부터 |
+| `images/`                     | 글과 프로필에 붙는 예시 이미지                      | part-1부터 |
+| `simulator.py`                | 가상 사용자의 노출, 클릭, 좋아요, 답글, 재게시 생성 | part-2부터 |
+| `feed_simulator.py`           | A/B 실험에서 가상 사용자가 추천 피드에 반응         | part-6     |
 
 ## 실습 데이터
 
-`seed`는 사용자와 글 1,200개를, `simulate`는 합성 독자 300명(ID 101부터)의 반응을 만듭니다.
+`seed`는 사용자와 글 1,200개를, `simulate`는 가상 사용자 300명(ID 101부터)의 반응을 만듭니다.
 
 | ID            | 역할        | 작성 주제 또는 취향                      |
 | ------------- | ----------- | ---------------------------------------- |
@@ -234,13 +234,13 @@ uv run sns-recommend-event-worker --once
 | 4, 14, 24, 34 | 작성자      | AI 개발                                  |
 | 5, 15, 25, 35 | 작성자      | 여행 유튜브                              |
 | 6, 16, 26, 36 | 작성자      | 운동 식단                                |
-| 7             | 독자        | 백엔드와 AI 개발                         |
-| 8             | 독자        | 여행과 여행 유튜브                       |
-| 9             | 독자        | 운동과 운동 식단                         |
-| 17            | 독자        | 여행과 운동                              |
-| 18            | 독자        | AI 개발과 여행 유튜브                    |
+| 7             | 일반 사용자 | 백엔드와 AI 개발                         |
+| 8             | 일반 사용자 | 여행과 여행 유튜브                       |
+| 9             | 일반 사용자 | 운동과 운동 식단                         |
+| 17            | 일반 사용자 | 여행과 운동                              |
+| 18            | 일반 사용자 | AI 개발과 여행 유튜브                    |
 | 19            | 신규 가입자 | 글과 반응 없음. 최신순과 인기순으로 시작 |
-| 101~400       | 합성 독자   | 무작위 두 주제                           |
+| 101~400       | 가상 사용자 | 무작위 두 주제                           |
 
 ## 저장 위치
 
