@@ -5,7 +5,6 @@ import torch
 
 from . import source
 from .db import connection
-from .embeddings import embedding_model
 
 HISTORY = 20
 CANDIDATES = 30
@@ -71,8 +70,7 @@ def post_features(post_ids) -> dict[int, dict]:
     ids = sorted(set(post_ids))
     with connection() as conn:
         rows = conn.execute(
-            "SELECT post_id,embedding::text FROM post_embeddings WHERE post_id=ANY(%s) AND model=%s",
-            (ids, embedding_model()),
+            "SELECT post_id,embedding::text FROM post_embeddings WHERE post_id=ANY(%s)", (ids,)
         ).fetchall()
     created = source.created_times(ids)
     return {
