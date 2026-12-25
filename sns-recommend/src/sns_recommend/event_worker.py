@@ -4,7 +4,6 @@ import logging
 import time
 
 from .db import connection, source_connection
-from .indexing import index_changes
 from .sync_cursor import load_position, next_position, save_position, settled_before
 
 logger = logging.getLogger(__name__)
@@ -70,14 +69,12 @@ def sync_events() -> int:
 
 
 def poll_once() -> dict[str, int]:
-    events = sync_events()
-    indexed = index_changes()
-    return {"processed": events + indexed, "events": events, "indexed": indexed}
+    return {"events": sync_events()}
 
 
 def drain() -> dict[str, int]:
-    total = {"processed": 0, "events": 0, "indexed": 0}
-    while (result := poll_once())["processed"]:
+    total = {"events": 0}
+    while (result := poll_once())["events"]:
         for key in total:
             total[key] += result[key]
     return total
@@ -86,7 +83,7 @@ def drain() -> dict[str, int]:
 def run_poller() -> None:
     while True:
         try:
-            if poll_once()["processed"]:
+            if poll_once()["events"]:
                 continue
         except Exception as exc:
             logger.warning("Event worker retry: %s", type(exc).__name__)
