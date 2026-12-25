@@ -1,7 +1,15 @@
 import pytest
 from conftest import READER
 
-from sns_recommend import event_worker, generation, model_store, retrieval, simulator, training
+from sns_recommend import (
+    embedding_worker,
+    event_worker,
+    generation,
+    model_store,
+    retrieval,
+    simulator,
+    training,
+)
 
 pytestmark = pytest.mark.usefixtures("db", "fresh_models")
 
@@ -9,6 +17,7 @@ pytestmark = pytest.mark.usefixtures("db", "fresh_models")
 def test_first_model_serves_and_a_worse_one_is_only_logged(monkeypatch) -> None:
     simulator.simulate(users=40, sessions=6, hours=3)
     event_worker.drain()
+    embedding_worker.drain()
     order = [c["id"] for c in retrieval.retrieve_candidates(READER)]
     assert generation.generate(READER)["ids"] == order
     first = training.train(epochs=2)

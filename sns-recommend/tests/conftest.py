@@ -4,7 +4,15 @@ from uuid import uuid4
 
 import pytest
 
-from sns_recommend import embeddings, event_worker, model_store, seed, simulator, training
+from sns_recommend import (
+    embedding_worker,
+    embeddings,
+    event_worker,
+    model_store,
+    seed,
+    simulator,
+    training,
+)
 from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
 from sns_recommend.feed import redis_client
@@ -74,6 +82,7 @@ def fresh_models(monkeypatch: pytest.MonkeyPatch) -> None:
 def two_models(db: None, fresh_models: None, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
     simulator.simulate(users=20, sessions=6, hours=3)
     event_worker.drain()
+    embedding_worker.drain()
     first = training.train(epochs=2)["version"]
     monkeypatch.setattr(training, "compare", lambda *_: {"new": 0.6, "champion": 0.5})
     return first, training.train(epochs=2)["version"]

@@ -22,6 +22,7 @@ dev = ["pytest>=9,<10"]
 [project.scripts]
 sns-recommend = "sns_recommend.cli:main"
 sns-recommend-event-worker = "sns_recommend.event_worker:main"
+sns-recommend-embedding-worker = "sns_recommend.embedding_worker:main"
 sns-recommend-worker = "sns_recommend.worker:main"
 
 [tool.uv.sources]
