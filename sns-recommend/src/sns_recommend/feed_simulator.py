@@ -1,9 +1,8 @@
 from datetime import UTC, datetime
 from random import Random
 
-from . import simulator
+from . import embedding_worker, event_worker, simulator
 from .db import source_connection
-from .event_worker import drain
 from .experiment import report, running
 from .feed import read_feed
 from .generation import generate
@@ -37,7 +36,8 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
     cost = simulator.age_cost()
     for _ in range(rounds):
         publish_posts(NEW_POSTS)
-        drain()
+        event_worker.drain()
+        embedding_worker.drain()
         posts = {p["id"]: p for p in simulator.visible_posts()}
         rows: tuple[list, ...] = ([], [], [], [], [])
         for user_id, taste in tastes.items():
@@ -50,5 +50,5 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
             now = datetime.now(UTC)
             simulator.visit(rnd, user_id, shown, now, taste, moods[user_id], cost, rows)
         simulator.write(*rows)
-    drain()
+    event_worker.drain()
     return {"rounds": rounds, **report()}
