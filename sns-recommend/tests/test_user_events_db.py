@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from conftest import READER, add_like, rows
 
-from sns_recommend import event_worker, indexing, simulator
+from sns_recommend import embedding_worker, event_worker, simulator
 from sns_recommend.db import connection, source_connection
 from sns_recommend.sync_cursor import load_position
 
@@ -57,22 +57,17 @@ def test_impression_and_click_are_copied() -> None:
     assert len(rows("click")) == 1
 
 
-def drain_index() -> None:
-    while indexing.index_changes():
-        pass
-
-
 def test_only_new_or_edited_posts_are_embedded() -> None:
-    drain_index()
+    embedding_worker.drain()
     with source_connection() as conn:
         conn.execute("UPDATE posts SET like_count=like_count+1 WHERE id=1")
-    assert indexing.index_changes() == 0
+    assert embedding_worker.drain() == {"indexed": 0}
     with source_connection() as conn:
         conn.execute("UPDATE posts SET content='새 본문' WHERE id=1")
-    assert indexing.index_changes() == 1
+    assert embedding_worker.drain() == {"indexed": 1}
     with source_connection() as conn:
         conn.execute("UPDATE posts SET deleted_at=now() WHERE id=1")
-    indexing.index_changes()
+    embedding_worker.drain()
     with connection() as conn:
         gone = conn.execute("SELECT 1 FROM post_embeddings WHERE post_id=1").fetchone()
     assert gone is None
