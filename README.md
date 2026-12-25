@@ -122,8 +122,8 @@ uv run sns-recommend-event-worker --once
 git switch part-3-embeddings
 uv sync
 uv run sns-recommend init
-# 글 1,200개 임베딩. 1~2분
-uv run sns-recommend-event-worker --once
+# 글 1,200개를 임베딩해 추천 DB post_embeddings에 저장. 1~2분
+uv run sns-recommend-embedding-worker --once
 ```
 
 ### part-4. 순위 모델 학습
@@ -155,7 +155,7 @@ uv run sns-recommend-event-worker
 uv run sns-recommend-worker
 ```
 
-worker는 10초마다 방금 활동한 사용자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요.
+추천 worker는 10초마다 방금 활동한 사용자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요. 화면에서 새로 쓴 글도 추천하려면 새 터미널에서 `uv run sns-recommend-embedding-worker`를 실행합니다.
 
 ### part-6. 재학습과 A/B 실험
 
@@ -204,6 +204,8 @@ uv run sns-recommend seed
 # part-2부터
 uv run sns-recommend simulate
 uv run sns-recommend-event-worker --once
+# part-3부터
+uv run sns-recommend-embedding-worker --once
 ```
 
 이어서 해당 part의 명령을 실행합니다.
