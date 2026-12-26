@@ -259,7 +259,10 @@ uv run sns-recommend-embedding-worker --once
 임베딩은 Ollama 로컬 모델을 씁니다(part-3부터, API 키 불필요).
 
 ```sh
-# Ollama 설치 후 한 번
+# Ollama 설치. Windows: winget install --exact --id Ollama.Ollama
+brew install ollama
+brew services start ollama
+# 임베딩 모델 받기. 처음 한 번
 ollama pull qwen3-embedding:0.6b
 ```
 
