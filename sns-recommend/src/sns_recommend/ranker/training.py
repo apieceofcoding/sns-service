@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from .config import settings
+from ..config import settings
 from .dataset import build_sessions, encode, load_events, post_features
 from .model import Ranker, save, score
 

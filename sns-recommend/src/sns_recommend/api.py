@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from .feed import read_feed
+from .serving.feed import read_feed
 
 app = FastAPI()
 

@@ -1,18 +1,12 @@
 import pytest
 from conftest import READER, add_like
 
-from sns_recommend import (
-    embedding_worker,
-    event_worker,
-    feed,
-    generation,
-    ranking,
-    retrieval,
-    simulator,
-    training,
-    worker,
-)
+from sns_recommend import simulator
 from sns_recommend.db import source_connection
+from sns_recommend.embedding import embedding_worker
+from sns_recommend.events import event_worker
+from sns_recommend.ranker import ranking, training
+from sns_recommend.serving import feed, generation, retrieval, worker
 
 pytestmark = pytest.mark.usefixtures("db")
 

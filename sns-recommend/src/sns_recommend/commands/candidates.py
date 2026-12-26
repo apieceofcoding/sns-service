@@ -6,6 +6,6 @@ def add_arguments(parser):
 
 
 def run(args):
-    from ..retrieval import retrieve_candidates
+    from ..serving.retrieval import retrieve_candidates
 
     return retrieve_candidates(args.user)

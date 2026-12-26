@@ -1,5 +1,5 @@
+from ..ranker.ranking import rank
 from .feed import publish
-from .ranking import rank
 from .retrieval import retrieve_candidates
 
 

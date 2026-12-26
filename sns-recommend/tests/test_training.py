@@ -1,8 +1,8 @@
 import random
 from datetime import UTC, datetime, timedelta
 
-from sns_recommend.dataset import encode
-from sns_recommend.training import EPOCHS, compare, fit, split
+from sns_recommend.ranker.dataset import encode
+from sns_recommend.ranker.training import EPOCHS, compare, fit, split
 
 T0 = datetime(2026, 11, 8, tzinfo=UTC)
 

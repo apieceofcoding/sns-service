@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from .config import settings
+from ..config import settings
 from .model import Ranker, load
 
 

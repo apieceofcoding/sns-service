@@ -1,9 +1,9 @@
 import json
 from datetime import UTC, datetime
 
-from . import source
-from .db import connection
-from .embeddings import normalize, vector_sql
+from .. import source
+from ..db import connection
+from ..embedding.embeddings import normalize, vector_sql
 
 
 def seen_ids(user_id: int) -> set[int]:

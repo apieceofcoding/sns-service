@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
+from ..db import connection
 from .dataset import HISTORY, LABELS, POSITIVE, encode, post_features
-from .db import connection
 from .model import score
 from .model_store import serving_model
 

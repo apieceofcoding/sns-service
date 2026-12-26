@@ -4,8 +4,8 @@ from ..db import clear_tables, connection, initialize
 
 
 def run(args):
-    from ..feed import redis_client
     from ..seed import seed
+    from ..serving.feed import redis_client
 
     initialize()
     with connection() as conn:

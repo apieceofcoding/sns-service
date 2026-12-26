@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from sns_recommend import retrieval
+from sns_recommend.serving import retrieval
 
 NOW = datetime(2026, 10, 10, 12, tzinfo=UTC)
 

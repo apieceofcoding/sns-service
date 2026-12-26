@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sns_recommend.dataset import HISTORY, build_sessions, encode, history_before
+from sns_recommend.ranker.dataset import HISTORY, build_sessions, encode, history_before
 
 T0 = datetime(2026, 11, 8, 12, tzinfo=UTC)
 
