@@ -1,4 +1,4 @@
-from .db import connection
+from ..db import connection
 
 
 def record_served(user_id: int, feed: dict) -> None:

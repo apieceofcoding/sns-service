@@ -1,7 +1,7 @@
 import torch
 
-from sns_recommend.dataset import CANDIDATES, HISTORY
-from sns_recommend.model import Ranker, score
+from sns_recommend.ranker.dataset import CANDIDATES, HISTORY
+from sns_recommend.ranker.model import Ranker, score
 
 TABLE = torch.randn(10, 8, generator=torch.Generator().manual_seed(0))
 TABLE[0] = 0

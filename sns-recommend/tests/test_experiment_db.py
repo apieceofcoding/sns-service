@@ -1,8 +1,11 @@
 import pytest
 from conftest import READER
 
-from sns_recommend import experiment, feed_simulator, generation, measurement, model_store
+from sns_recommend import feed_simulator
 from sns_recommend.db import connection
+from sns_recommend.experiments import experiment, measurement
+from sns_recommend.ranker import model_store
+from sns_recommend.serving import generation
 
 
 def test_experiment_serves_each_group_its_model_and_promotes_the_winner(

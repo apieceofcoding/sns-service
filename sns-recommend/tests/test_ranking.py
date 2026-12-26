@@ -1,4 +1,4 @@
-from sns_recommend import ranking
+from sns_recommend.ranker import ranking
 
 
 def test_without_a_model_retrieval_order_is_kept():

@@ -1,4 +1,4 @@
-from sns_recommend.embeddings import embed_texts
+from sns_recommend.embedding.embeddings import embed_texts
 
 
 def test_vectors_are_normalized_and_keep_topics():

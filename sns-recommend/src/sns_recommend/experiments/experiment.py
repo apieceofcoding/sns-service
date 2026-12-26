@@ -1,8 +1,8 @@
 import hashlib
 from random import Random
 
-from .db import connection
-from .model_store import CHALLENGER, CHAMPION, set_alias, version_of
+from ..db import connection
+from ..ranker.model_store import CHALLENGER, CHAMPION, set_alias, version_of
 
 ARMS = ("control", "treatment")
 SHUFFLES = 2000

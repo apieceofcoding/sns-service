@@ -2,6 +2,6 @@
 
 
 def run(args):
-    from ..training import EPOCHS, train
+    from ..ranker.training import EPOCHS, train
 
     return train(EPOCHS)

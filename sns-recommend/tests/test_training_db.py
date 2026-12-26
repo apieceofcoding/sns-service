@@ -1,15 +1,11 @@
 import pytest
 from conftest import READER
 
-from sns_recommend import (
-    embedding_worker,
-    event_worker,
-    generation,
-    model_store,
-    retrieval,
-    simulator,
-    training,
-)
+from sns_recommend import simulator
+from sns_recommend.embedding import embedding_worker
+from sns_recommend.events import event_worker
+from sns_recommend.ranker import model_store, training
+from sns_recommend.serving import generation, retrieval
 
 pytestmark = pytest.mark.usefixtures("db", "fresh_models")
 

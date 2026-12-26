@@ -5,7 +5,7 @@ import mlflow
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
-from .config import settings
+from ..config import settings
 from .model import Ranker
 
 logging.getLogger("mlflow").setLevel(logging.ERROR)

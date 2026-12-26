@@ -4,18 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from sns_recommend import (
-    embedding_worker,
-    embeddings,
-    event_worker,
-    model_store,
-    seed,
-    simulator,
-    training,
-)
+from sns_recommend import seed, simulator
 from sns_recommend.config import settings
 from sns_recommend.db import clear_tables, connection, initialize, source_connection
-from sns_recommend.feed import redis_client
+from sns_recommend.embedding import embedding_worker, embeddings
+from sns_recommend.events import event_worker
+from sns_recommend.ranker import model_store, training
+from sns_recommend.serving.feed import redis_client
 
 READER = 7
 POSTS = 240

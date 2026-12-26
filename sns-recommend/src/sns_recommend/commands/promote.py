@@ -6,7 +6,7 @@ def add_arguments(parser):
 
 
 def run(args):
-    from ..model_store import CHAMPION, set_alias
+    from ..ranker.model_store import CHAMPION, set_alias
 
     set_alias(CHAMPION, args.version)
     return {"champion": args.version}

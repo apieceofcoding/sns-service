@@ -1,4 +1,4 @@
-from sns_recommend.experiment import arm, p_value
+from sns_recommend.experiments.experiment import arm, p_value
 
 
 def readers(count: int, clicks: int) -> list[dict]:

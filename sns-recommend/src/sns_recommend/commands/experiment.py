@@ -9,7 +9,7 @@ def add_arguments(parser):
 
 
 def run(args):
-    from .. import experiment
+    from ..experiments import experiment
 
     if args.action == "start":
         return experiment.start(f"exp-{datetime.now(UTC):%m%d-%H%M}")

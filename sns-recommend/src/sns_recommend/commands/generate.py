@@ -6,6 +6,6 @@ def add_arguments(parser):
 
 
 def run(args):
-    from ..generation import generate
+    from ..serving.generation import generate
 
     return generate(args.user)

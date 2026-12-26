@@ -1,7 +1,7 @@
 import logging
 import time
 
-from .db import connection
+from ..db import connection
 from .feed import WANTED, redis_client
 from .generation import generate
 

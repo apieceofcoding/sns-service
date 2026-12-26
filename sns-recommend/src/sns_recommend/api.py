@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
-from .feed import read_feed
-from .measurement import record_served
+from .experiments.measurement import record_served
+from .serving.feed import read_feed
 
 app = FastAPI()
 
