@@ -3,7 +3,7 @@ import json
 import logging
 import time
 
-from .db import connection, source_connection
+from ..db import connection, source_connection
 from .sync_cursor import load_position, next_position, save_position, settled_before
 
 logger = logging.getLogger(__name__)

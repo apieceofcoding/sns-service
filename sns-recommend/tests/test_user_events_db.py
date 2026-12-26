@@ -3,9 +3,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from conftest import READER, add_like, rows
 
-from sns_recommend import embedding_worker, event_worker, simulator
+from sns_recommend import simulator
 from sns_recommend.db import connection, source_connection
-from sns_recommend.sync_cursor import load_position
+from sns_recommend.embedding import embedding_worker
+from sns_recommend.events import event_worker
+from sns_recommend.events.sync_cursor import load_position
 
 pytestmark = pytest.mark.usefixtures("db")
 
