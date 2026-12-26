@@ -1,5 +1,5 @@
-from . import source
-from .db import connection
+from .. import source
+from ..db import connection
 from .embeddings import embed_texts, vector_sql
 
 BATCH_SIZE = 20

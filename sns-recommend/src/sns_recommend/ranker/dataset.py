@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import torch
 
-from . import source
-from .db import connection
+from .. import source
+from ..db import connection
 
 HISTORY = 20
 CANDIDATES = 30

@@ -1,6 +1,6 @@
 import httpx
 
-from .config import settings
+from ..config import settings
 
 
 def embed(texts: list[str]) -> list[list[float]]:

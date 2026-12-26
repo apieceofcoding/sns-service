@@ -3,8 +3,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from sns_recommend import event_worker
-from sns_recommend.sync_cursor import next_position
+from sns_recommend.events import event_worker
+from sns_recommend.events.sync_cursor import next_position
 
 
 def test_nothing_changed_reports_zero(monkeypatch: pytest.MonkeyPatch) -> None:
