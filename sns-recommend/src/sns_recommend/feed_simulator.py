@@ -38,8 +38,8 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
     cost = simulator.age_cost()
     for _ in range(rounds):
         publish_posts(NEW_POSTS)
-        event_worker.drain()
-        embedding_worker.drain()
+        event_worker.run_until_empty()
+        embedding_worker.run_until_empty()
         posts = {p["id"]: p for p in simulator.visible_posts()}
         rows: tuple[list, ...] = ([], [], [], [], [])
         for user_id, taste in tastes.items():
@@ -52,5 +52,5 @@ def simulate_feed(rounds: int = 3, users: int = 300) -> dict:
             now = datetime.now(UTC)
             simulator.visit(rnd, user_id, shown, now, taste, moods[user_id], cost, rows)
         simulator.write(*rows)
-    event_worker.drain()
+    event_worker.run_until_empty()
     return {"rounds": rounds, **report()}
