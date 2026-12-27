@@ -68,22 +68,17 @@ def sync_events() -> int:
     return sum(sync_source(*source) for source in ACTION_SOURCES)
 
 
-def poll_once() -> dict[str, int]:
-    return {"events": sync_events()}
+def run_until_empty() -> dict[str, int]:
+    total = 0
+    while synced := sync_events():
+        total += synced
+    return {"events": total}
 
 
-def drain() -> dict[str, int]:
-    total = {"events": 0}
-    while (result := poll_once())["events"]:
-        for key in total:
-            total[key] += result[key]
-    return total
-
-
-def run_poller() -> None:
+def run_forever() -> None:
     while True:
         try:
-            if poll_once()["events"]:
+            if sync_events():
                 continue
         except Exception as exc:
             logger.warning("Event worker retry: %s", type(exc).__name__)
@@ -96,6 +91,6 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if args.once:
-        print(json.dumps(drain()))
+        print(json.dumps(run_until_empty()))
     else:
-        run_poller()
+        run_forever()
