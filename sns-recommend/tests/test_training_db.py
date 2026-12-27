@@ -12,8 +12,8 @@ pytestmark = pytest.mark.usefixtures("db", "fresh_models")
 
 def test_first_model_serves_and_a_worse_one_is_only_logged(monkeypatch) -> None:
     simulator.simulate(users=40, sessions=6, hours=3)
-    event_worker.drain()
-    embedding_worker.drain()
+    event_worker.run_until_empty()
+    embedding_worker.run_until_empty()
     order = [c["id"] for c in retrieval.retrieve_candidates(READER)]
     assert generation.generate(READER)["ids"] == order
     first = training.train(epochs=2)

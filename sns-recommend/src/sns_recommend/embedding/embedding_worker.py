@@ -8,14 +8,14 @@ from .indexing import index_changes
 logger = logging.getLogger(__name__)
 
 
-def drain() -> dict[str, int]:
+def run_until_empty() -> dict[str, int]:
     total = 0
     while indexed := index_changes():
         total += indexed
     return {"indexed": total}
 
 
-def run_poller() -> None:
+def run_forever() -> None:
     while True:
         try:
             if index_changes():
@@ -31,6 +31,6 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if args.once:
-        print(json.dumps(drain()))
+        print(json.dumps(run_until_empty()))
     else:
-        run_poller()
+        run_forever()

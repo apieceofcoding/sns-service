@@ -76,8 +76,8 @@ def fresh_models(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def two_models(db: None, fresh_models: None, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
     simulator.simulate(users=20, sessions=6, hours=3)
-    event_worker.drain()
-    embedding_worker.drain()
+    event_worker.run_until_empty()
+    embedding_worker.run_until_empty()
     first = training.train(epochs=2)["version"]
     monkeypatch.setattr(training, "compare", lambda *_: {"new": 0.6, "champion": 0.5})
     return first, training.train(epochs=2)["version"]

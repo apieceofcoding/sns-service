@@ -29,7 +29,7 @@ def cancel(like_id: int) -> None:
 def test_cancelled_like_leaves_the_user_vector_and_the_history() -> None:
     like_id = add_like()
     event_worker.sync_events()
-    embedding_worker.drain()
+    embedding_worker.run_until_empty()
     assert retrieval.build_user_vector(READER) is not None
     assert [h[0] for h in ranking.recent_history(READER)] == [1]
     cancel(like_id)
@@ -38,7 +38,7 @@ def test_cancelled_like_leaves_the_user_vector_and_the_history() -> None:
 
 
 def test_candidates_are_recent_unseen_and_not_mine() -> None:
-    embedding_worker.drain()
+    embedding_worker.run_until_empty()
     add_like()
     before = [c["id"] for c in retrieval.retrieve_candidates(READER)]
     assert len(before) == len(set(before)) == 30
@@ -48,7 +48,7 @@ def test_candidates_are_recent_unseen_and_not_mine() -> None:
 
 
 def test_worker_builds_lists_for_active_and_waiting_users() -> None:
-    embedding_worker.drain()
+    embedding_worker.run_until_empty()
     assert worker.run_once() == 0
     assert feed.read_feed(READER) == {"ready": False, "post_ids": []}
     assert worker.run_once() == 1
