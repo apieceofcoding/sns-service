@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from ..db import connection
-from .dataset import HISTORY, LABELS, POSITIVE, encode, post_features
+from .dataset import HISTORY, POSITIVE, encode, post_features
 from .model import score
 from .model_store import serving_model
 
@@ -28,7 +28,7 @@ def rank(user_id: int, ids: list[int]) -> list[int]:
         "start": datetime.now(UTC),
         "history": history,
         "candidates": known,
-        "labels": [[0.0] * len(LABELS)] * len(known),
+        "labels": [[0.0] * len(POSITIVE)] * len(known),
     }
     scores = score(model, encode([session], features))[0].tolist()
     return [i for _, i in sorted(zip(scores, known), reverse=True)]
