@@ -7,7 +7,6 @@ from .dataset import ACTIONS, CANDIDATES, HISTORY, LABELS
 class Ranker(nn.Module):
     def __init__(self, dims: int = 768, width: int = 64, layers: int = 2, heads: int = 4):
         super().__init__()
-        self.config = {"dims": dims, "width": width, "layers": layers, "heads": heads}
         self.post = nn.Linear(dims, width)
         self.action = nn.Embedding(len(ACTIONS) + 1, width)
         self.age = nn.Linear(1, width)
