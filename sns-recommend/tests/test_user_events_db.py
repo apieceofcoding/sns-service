@@ -14,7 +14,7 @@ pytestmark = pytest.mark.usefixtures("db")
 
 def test_like_is_copied_once_and_cancel_is_recorded() -> None:
     like_id = add_like()
-    event_worker.poll_once()
+    event_worker.sync_events()
     assert event_worker.sync_events() == 0
     assert [r["source_id"] for r in rows("like")] == [like_id]
 
@@ -60,16 +60,16 @@ def test_impression_and_click_are_copied() -> None:
 
 
 def test_only_new_or_edited_posts_are_embedded() -> None:
-    embedding_worker.drain()
+    embedding_worker.run_until_empty()
     with source_connection() as conn:
         conn.execute("UPDATE posts SET like_count=like_count+1 WHERE id=1")
-    assert embedding_worker.drain() == {"indexed": 0}
+    assert embedding_worker.run_until_empty() == {"indexed": 0}
     with source_connection() as conn:
         conn.execute("UPDATE posts SET content='새 본문' WHERE id=1")
-    assert embedding_worker.drain() == {"indexed": 1}
+    assert embedding_worker.run_until_empty() == {"indexed": 1}
     with source_connection() as conn:
         conn.execute("UPDATE posts SET deleted_at=now() WHERE id=1")
-    embedding_worker.drain()
+    embedding_worker.run_until_empty()
     with connection() as conn:
         gone = conn.execute("SELECT 1 FROM post_embeddings WHERE post_id=1").fetchone()
     assert gone is None
@@ -121,7 +121,7 @@ def test_simulated_readers_become_events_once() -> None:
             "SELECT count(*) AS n FROM post_actions WHERE action='IMPRESSION'"
         ).fetchone()["n"]
     assert shown == result["impressions"]
-    event_worker.drain()
+    event_worker.run_until_empty()
     with connection() as conn:
         counts = conn.execute(
             "SELECT action,count(*) AS n FROM user_events GROUP BY action"
@@ -135,11 +135,11 @@ def test_simulated_readers_become_events_once() -> None:
         "repost": result["reposts"],
     }
     assert copied == {action: n for action, n in made.items() if n}
-    assert event_worker.drain()["events"] == 0
+    assert event_worker.run_until_empty()["events"] == 0
 
 
 def test_late_event_keeps_its_time_and_is_still_copied() -> None:
-    event_worker.drain()
+    event_worker.run_until_empty()
     with source_connection() as conn:
         conn.execute(
             """INSERT INTO post_actions(user_id,post_id,action,created_at,recorded_at)
