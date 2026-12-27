@@ -12,7 +12,6 @@ SESSION_GAP = timedelta(minutes=5)
 LABEL_WINDOW = timedelta(minutes=5)
 POSITIVE = ("click", "like", "reply", "repost")
 ACTIONS = {action: i + 1 for i, action in enumerate(POSITIVE)}
-LABELS = ("click", "like", "reply", "repost")
 
 
 def load_events() -> list[dict]:
@@ -62,7 +61,7 @@ def build_sessions(events: list[dict], now: datetime | None = None) -> list[dict
                     if shown_at <= r["occurred_at"] <= shown_at + LABEL_WINDOW
                 }
                 session["candidates"].append(row["post_id"])
-                session["labels"].append([float(label in done) for label in LABELS])
+                session["labels"].append([float(action in done) for action in POSITIVE])
     return sorted(sessions, key=lambda s: s["start"])
 
 
@@ -92,7 +91,7 @@ def encode(sessions: list[dict], features: dict[int, dict]) -> dict[str, torch.T
         "history_age": torch.zeros(n, HISTORY),
         "candidates": torch.zeros(n, CANDIDATES, dtype=torch.long),
         "candidate_age": torch.zeros(n, CANDIDATES),
-        "labels": torch.zeros(n, CANDIDATES, len(LABELS)),
+        "labels": torch.zeros(n, CANDIDATES, len(POSITIVE)),
     }
     for row, session in enumerate(sessions):
         history = [h for h in session["history"] if h[0] in index][-HISTORY:]

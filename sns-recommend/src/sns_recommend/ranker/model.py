@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from .dataset import ACTIONS, CANDIDATES, HISTORY, LABELS
+from .dataset import ACTIONS, CANDIDATES, HISTORY, POSITIVE
 
 
 class Ranker(nn.Module):
@@ -20,7 +20,7 @@ class Ranker(nn.Module):
             width, heads, 4 * width, dropout=0.1, batch_first=True, norm_first=True
         )
         self.encoder = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
-        self.head = nn.Linear(width, len(LABELS))
+        self.head = nn.Linear(width, len(POSITIVE))
         context = 1 + HISTORY
         size = context + CANDIDATES
         mask = torch.zeros(size, size, dtype=torch.bool)
