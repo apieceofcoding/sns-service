@@ -31,6 +31,8 @@ def test_experiment_serves_each_group_its_model_and_promotes_the_winner(
     monkeypatch.setattr(experiment, "click_rate", lambda *_: next(rates))
     assert experiment.stop()["champion"] == second
     assert generation.generate(READER)["model_version"] == second
+    with pytest.raises(LookupError, match="no running"):
+        experiment.stop()
     with pytest.raises(ValueError, match="nothing to compare"):
         experiment.start("ab-again")
 
