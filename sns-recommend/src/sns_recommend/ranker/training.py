@@ -4,7 +4,7 @@ from copy import deepcopy
 import torch
 from torch import nn
 
-from .dataset import build_sessions, encode, load_events, post_features
+from .dataset import build_training_data, encode, load_post_features, load_user_events
 from .model import Ranker, score
 from .model_store import CHALLENGER, CHAMPION, load_model, log_run, set_alias, version_of
 
@@ -60,9 +60,9 @@ def compare(batch: dict[str, torch.Tensor], models: dict[str, Ranker]) -> dict[s
 
 
 def prepare() -> tuple[list[dict], dict[int, dict]]:
-    sessions = build_sessions(load_events())
+    sessions = build_training_data(load_user_events())
     ids = {p for s in sessions for p in s["candidates"] + [h[0] for h in s["history"]]}
-    return sessions, post_features(ids)
+    return sessions, load_post_features(ids)
 
 
 def train(epochs: int) -> dict:
