@@ -172,7 +172,7 @@ uv run sns-recommend simulate --shift --hours 1 --sessions 10
 uv run sns-recommend-event-worker --once
 # 다시 학습. 서비스 모델보다 나쁘지 않으면 실험 후보로 등록
 uv run sns-recommend train
-# A/B 실험. 3라운드에 2~3분
+# A/B 실험. 3라운드에 2~3분. Ollama가 켜져 있어야 함
 uv run sns-recommend experiment start
 uv run sns-recommend experiment run
 # 판정. 후보가 이기면 교체
