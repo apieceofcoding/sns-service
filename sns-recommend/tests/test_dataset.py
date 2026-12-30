@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sns_recommend.ranker.dataset import HISTORY, build_sessions, encode, history_before
+from sns_recommend.ranker.dataset import HISTORY, build_training_data, encode, select_history
 
 T0 = datetime(2026, 11, 8, 12, tzinfo=UTC)
 
@@ -25,7 +25,7 @@ def test_visits_are_split_by_gap_and_history_never_includes_the_future():
         event(4, "reply", 31),
         event(4, "repost", 32),
     ]
-    first, second = build_sessions(events)
+    first, second = build_training_data(events)
     assert first["candidates"] == [2, 3] and first["labels"] == [[1, 0, 0, 0], [0, 0, 0, 0]]
     assert [h[0] for h in first["history"]] == [1]
     assert [h[0] for h in second["history"]] == [1, 2]
@@ -39,13 +39,13 @@ def test_a_reaction_is_a_label_only_within_the_window_after_the_impression():
         event(3, "impression", 0),
         event(3, "like", 9),
     ]
-    [session] = build_sessions(events)
+    [session] = build_training_data(events)
     assert session["labels"] == [[0, 0, 0, 0], [0, 0, 0, 0]]
 
 
 def test_impressions_wait_until_their_label_window_closes():
     events = [event(2, "impression", 0), event(3, "impression", 10)]
-    [session] = build_sessions(events, now=T0 + timedelta(minutes=12))
+    [session] = build_training_data(events, now=T0 + timedelta(minutes=12))
     assert session["candidates"] == [2]
 
 
@@ -67,5 +67,5 @@ def test_encoding_keeps_the_latest_action_last_and_pads_the_rest():
 
 def test_history_keeps_the_last_20_reactions_before_the_given_time():
     events = [event(i, "like", i) for i in range(30)]
-    history = history_before(events, T0 + timedelta(minutes=25))
+    history = select_history(events, T0 + timedelta(minutes=25))
     assert [post_id for post_id, _, _ in history] == list(range(5, 25))
