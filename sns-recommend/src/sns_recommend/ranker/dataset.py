@@ -14,7 +14,7 @@ POSITIVE = ("click", "like", "reply", "repost")
 ACTIONS = {action: i + 1 for i, action in enumerate(POSITIVE)}
 
 
-def load_events() -> list[dict]:
+def load_user_events() -> list[dict]:
     with connection() as conn:
         return conn.execute(
             """SELECT user_id,post_id,action,occurred_at FROM user_events
@@ -24,7 +24,7 @@ def load_events() -> list[dict]:
         ).fetchall()
 
 
-def history_before(events: list[dict], at: datetime) -> list[tuple[int, str, datetime]]:
+def select_history(events: list[dict], at: datetime) -> list[tuple[int, str, datetime]]:
     return [
         (e["post_id"], e["action"], e["occurred_at"])
         for e in events
@@ -32,7 +32,7 @@ def history_before(events: list[dict], at: datetime) -> list[tuple[int, str, dat
     ][-HISTORY:]
 
 
-def build_sessions(events: list[dict], now: datetime | None = None) -> list[dict]:
+def build_training_data(events: list[dict], now: datetime | None = None) -> list[dict]:
     closed = (now or datetime.now(UTC)) - LABEL_WINDOW
     by_user: dict[int, list[dict]] = {}
     for event in events:
@@ -49,7 +49,7 @@ def build_sessions(events: list[dict], now: datetime | None = None) -> list[dict
             if row["action"] != "impression" or shown_at > closed:
                 continue
             if session is None or shown_at - session["last"] > SESSION_GAP:
-                history = history_before(rows, shown_at)
+                history = select_history(rows, shown_at)
                 session = {"user_id": user_id, "start": shown_at, "history": history}
                 session["candidates"], session["labels"] = [], []
                 sessions.append(session)
@@ -65,7 +65,7 @@ def build_sessions(events: list[dict], now: datetime | None = None) -> list[dict
     return sorted(sessions, key=lambda s: s["start"])
 
 
-def post_features(post_ids) -> dict[int, dict]:
+def load_post_features(post_ids) -> dict[int, dict]:
     ids = sorted(set(post_ids))
     with connection() as conn:
         rows = conn.execute(

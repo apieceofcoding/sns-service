@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from ..db import connection
-from .dataset import HISTORY, POSITIVE, encode, post_features
+from .dataset import HISTORY, POSITIVE, encode, load_post_features
 from .model import score
 from .model_store import serving_model
 
@@ -22,7 +22,7 @@ def rank(user_id: int, ids: list[int]) -> list[int]:
     if model is None:
         return ids
     history = recent_history(user_id)
-    features = post_features(ids + [h[0] for h in history])
+    features = load_post_features(ids + [h[0] for h in history])
     known = [i for i in ids if i in features]
     session = {
         "start": datetime.now(UTC),
