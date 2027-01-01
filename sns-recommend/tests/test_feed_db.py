@@ -5,7 +5,7 @@ from sns_recommend.db import source_connection
 from sns_recommend.embedding import embedding_worker
 from sns_recommend.events import event_worker
 from sns_recommend.ranker import ranking
-from sns_recommend.serving import feed, retrieval, worker
+from sns_recommend.serving import feed, feed_worker, retrieval
 
 pytestmark = pytest.mark.usefixtures("db")
 
@@ -47,14 +47,14 @@ def test_candidates_are_recent_unseen_and_not_mine() -> None:
     assert before[0] not in [c["id"] for c in retrieval.retrieve_candidates(READER)]
 
 
-def test_worker_builds_lists_for_active_and_waiting_users() -> None:
+def test_feed_worker_builds_lists_for_active_and_waiting_users() -> None:
     embedding_worker.run_until_empty()
-    assert worker.run_once() == 0
+    assert feed_worker.run_once() == 0
     assert feed.read_feed(READER) == {"ready": False, "post_ids": []}
-    assert worker.run_once() == 1
+    assert feed_worker.run_once() == 1
     built = feed.read_feed(READER)["post_ids"]
     assert len(built) == 30
-    assert worker.run_once() == 0
+    assert feed_worker.run_once() == 0
     show(built[0])
     assert feed.read_feed(READER)["post_ids"] == built[1:]
-    assert worker.run_once() == 1
+    assert feed_worker.run_once() == 1
