@@ -6,7 +6,7 @@
 |---|---|
 | `sns-recommend-event-worker` | SNS DB의 행동을 읽어 `user_events`에 저장 |
 | `sns-recommend-embedding-worker` | SNS DB의 글 본문을 Ollama로 임베딩해 `post_embeddings`에 저장 |
-| `sns-recommend-worker` | 방금 활동했거나 추천을 기다리는 사용자의 목록을 만들어 Redis에 저장 |
+| `sns-recommend-feed-worker` | 방금 활동했거나 추천을 기다리는 사용자의 목록을 만들어 Redis에 저장 |
 | `sns-recommend train` | 순위 모델을 다시 학습. A/B 실험에서 이긴 모델만 교체 |
 | `uvicorn sns_recommend.api:app` | 저장된 추천 목록 조회와 서빙 기록. 모델을 호출하지 않음 |
 
@@ -17,7 +17,7 @@
 | `events/` | 사용자의 행동을 추천 DB로 옮기는 이벤트 worker와 커서 | part-2 |
 | `embedding/` | 글을 벡터로 바꿔 저장하는 임베딩 worker | part-3 |
 | `ranker/` | 학습 데이터, 순위 모델, 학습, 추론 | part-4, part-5 |
-| `serving/` | 후보 수집, 추천 목록 생성과 저장, 추천 worker | part-5 |
+| `serving/` | 후보 수집, 추천 목록 생성과 저장, 피드 worker | part-5 |
 | `experiments/` | A/B 실험의 그룹, 노출 기록, 판정 | part-6 |
 | `commands/` | `sns-recommend` 명령 | part-1부터 |
 
