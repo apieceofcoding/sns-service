@@ -9,6 +9,7 @@ from .model import Ranker, score
 from .model_store import CHALLENGER, CHAMPION, load_model, log_run, set_alias, version_of
 
 EPOCHS = 40
+BATCH_SIZE = 32
 VALID_RATIO = 0.25
 TOP_K = 10
 RECENT_SESSIONS = 2400
@@ -27,7 +28,7 @@ def fit(batch: dict[str, torch.Tensor], epochs: int, start: Ranker | None = None
     shown = batch["candidates"] > 0
     for _ in range(epochs):
         model.train()
-        for rows in torch.randperm(len(shown)).split(32):
+        for rows in torch.randperm(len(shown)).split(BATCH_SIZE):
             part = {k: v if k == "table" else v[rows] for k, v in batch.items()}
             logits = model(part)
             loss = nn.functional.binary_cross_entropy_with_logits(
