@@ -36,5 +36,5 @@ def main() -> None:
             if generated := run_once():
                 logger.info("generated=%s", generated)
         except Exception as exc:
-            logger.warning("Worker retry: %s", type(exc).__name__)
+            logger.warning("Feed worker retry: %s", type(exc).__name__)
         time.sleep(10)
