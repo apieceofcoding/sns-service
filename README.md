@@ -151,11 +151,11 @@ uv run sns-recommend generate --user 7
 uv run uvicorn sns_recommend.api:app --host 0.0.0.0 --port 8001
 # 새 터미널: 이벤트 worker. 화면에서 누른 반응을 추천 DB로 옮기기
 uv run sns-recommend-event-worker
-# 새 터미널: 추천 worker. 화면의 추천 탭에서 확인
-uv run sns-recommend-worker
+# 새 터미널: 피드 worker. 화면의 추천 탭에서 확인
+uv run sns-recommend-feed-worker
 ```
 
-추천 worker는 10초마다 방금 활동한 사용자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요. 화면에서 새로 쓴 글도 추천하려면 새 터미널에서 `uv run sns-recommend-embedding-worker`를 실행합니다.
+피드 worker는 10초마다 방금 활동한 사용자의 목록을 새로 만듭니다. 글에 반응하고 20초쯤 뒤 새로고침하면 반영된 목록이 보여요. 화면에서 새로 쓴 글도 추천하려면 새 터미널에서 `uv run sns-recommend-embedding-worker`를 실행합니다.
 
 ### part-6. 재학습과 A/B 실험
 
